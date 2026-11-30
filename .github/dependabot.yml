@@ -18,3 +18,11 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      # Todos los pasos de CodeQL (init/analyze) deben usar la misma versión,
+      # si no el análisis falla. Se actualizan juntos en una sola PR.
+      codeql-action:
+        patterns: ['github/codeql-action*']
+      # upload-artifact y download-artifact se usan en pareja en el despliegue.
+      artifact-actions:
+        patterns: ['actions/upload-artifact', 'actions/download-artifact']
