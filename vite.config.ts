@@ -10,12 +10,16 @@ import react from '@vitejs/plugin-react';
 function securityHeadersPlugin(): Plugin {
   const csp = [
     "default-src 'self'",
-    "script-src 'self'",
+    // Songs: YouTube IFrame API and Spotify Web Playback SDK (official loaders).
+    "script-src 'self' https://www.youtube.com https://sdk.scdn.co",
+    "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://sdk.scdn.co",
     "style-src 'self'",
-    "img-src 'self' data:",
+    // Songs: YouTube thumbnails + Spotify album art.
+    "img-src 'self' data: https://i.ytimg.com https://i.scdn.co",
     "font-src 'self'",
     // AI tutor: the learner's own key goes straight to these three providers (never to our servers).
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com",
+    // Songs: synced lyrics from LRCLIB + Spotify login/API (PKCE, token only in memory).
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://lrclib.net https://accounts.spotify.com https://api.spotify.com",
     "media-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

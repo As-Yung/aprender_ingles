@@ -19,6 +19,8 @@ const ArcadePage = lazy(() => import('./modules/arcade/ArcadePage'));
 const PlayPage = lazy(() => import('./modules/arcade/PlayPage'));
 const ReviewPage = lazy(() => import('./modules/review/ReviewPage'));
 const AiTutorPage = lazy(() => import('./modules/ai-tutor/AiTutorPage'));
+const SongsPage = lazy(() => import('./modules/songs/SongsPage'));
+const SongPlayPage = lazy(() => import('./modules/songs/SongPlayPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -58,6 +60,8 @@ export function App() {
                 <Route path="arcade/:gameId" element={<PlayPage />} />
                 <Route path="repaso" element={<ReviewPage />} />
                 <Route path="ia" element={<AiTutorPage />} />
+                <Route path="canciones" element={<SongsPage />} />
+                <Route path="canciones/:songId" element={<SongPlayPage />} />
                 <Route
                   path="admin"
                   element={
