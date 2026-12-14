@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const fake = vi.hoisted(() => ({ time: 0, playing: false, plays: 0, pauses: 0, rate: 1 }));
+const fake = vi.hoisted(() => ({ time: 0, playing: false, plays: 0, pauses: 0, rate: 1, captions: false }));
 vi.mock('../core/auth/index', async (orig) => ({ ...(await orig<object>()), getAuthService: () => Promise.resolve(null) }));
 vi.mock('../modules/songs/players', () => ({
   createYouTubePlayer: async (_host: HTMLElement, _id: string, ev: { onPlayingChange?: (p: boolean) => void }) => ({
@@ -27,6 +27,7 @@ vi.mock('../modules/songs/players', () => ({
     time: () => fake.time,
     playing: () => fake.playing,
     setRate: (r: number) => (fake.rate = r),
+    setCaptions: (on: boolean) => (fake.captions = on),
     destroy: () => undefined,
   }),
 }));
@@ -62,7 +63,7 @@ const click = (el: Element | null | undefined) => act(() => void (el as HTMLElem
 const byText = (sel: string, text: string) => [...container.querySelectorAll(sel)].find((e) => e.textContent?.includes(text));
 
 beforeEach(() => {
-  Object.assign(fake, { time: 0, playing: false, plays: 0, pauses: 0, rate: 1 });
+  Object.assign(fake, { time: 0, playing: false, plays: 0, pauses: 0, rate: 1, captions: false });
   localStorage.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -103,9 +104,34 @@ describe('Scene Practice', () => {
     await settle(250);
     expect(fake.playing).toBe(false);
 
+    // The whole official clip, from 0:00, with YouTube's subtitles, and it does not stop at the end of the excerpt.
+    await click(byText('button', 'Whole clip'));
+    expect(fake.time).toBe(0);
+    expect(fake.playing).toBe(true);
+    await settle(150);
+    expect(fake.captions).toBe(true);
+    expect(container.textContent).toContain('Before the scene');
+    fake.time = scene.start + 0.5;
+    await settle(250);
+    expect(container.textContent).toContain('This is the part of the exercise');
+    expect(container.querySelector('.sc-watch .sg-line.is-current')).toBeTruthy();
+    fake.time = scene.end + 5;
+    await settle(250);
+    expect(fake.playing).toBe(true);
+    expect(container.textContent).toContain('After the scene');
+    // Subtitles can be switched off (and the choice is remembered).
+    await click(byText('button', 'Subtitles on'));
+    await settle();
+    expect(fake.captions).toBe(false);
+    await click(byText('button', 'Subtitles off'));
+    await settle();
+    expect(fake.captions).toBe(true);
+
     await click(byText('button', 'Start the exercise'));
     await settle();
     expect(fake.time).toBe(scene.start);
+    // Subtitles would give the answers away: always hidden during the exercise.
+    expect(fake.captions).toBe(false);
     expect(container.querySelectorAll('.sg-line')).toHaveLength(scene.lines.length);
     expect(container.querySelectorAll('.sg-gap').length).toBeGreaterThan(0);
 
@@ -137,6 +163,9 @@ describe('Scene Practice', () => {
     expect(container.querySelector('.sg-results-card')).toBeTruthy();
     expect(container.textContent).toContain('Useful phrases');
     expect(container.textContent).toContain('no turning back');
+    await click(byText('button', 'Whole clip with subtitles'));
+    expect(fake.time).toBe(0);
+    expect(fake.captions).toBe(true);
   });
 
   it('shows a friendly message for an unknown scene', async () => {
