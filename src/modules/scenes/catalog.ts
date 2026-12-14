@@ -1,5 +1,6 @@
 import type { LevelId } from '../../content/types';
 import { analyzeScene, scoreScene, type SceneDifficulty, type SceneGenre, type SceneLine, type SceneStats } from './difficulty';
+import { SCENES_BATCH2 } from './catalog-batch2';
 
 /**
  * 🎬 Scene Practice catalogue.
@@ -51,7 +52,7 @@ export interface Scene {
 const L = (t: number, text: string, who?: string): SceneLine => (who ? { t, text, who } : { t, text });
 const P = (text: string, meaning: string, es: string): Phrase => ({ text, meaning, es });
 
-export const SCENES: Scene[] = [
+const BATCH1: Scene[] = [
   // ---------------------------------------------------------------- animation
   {
     id: 'zootopia-sloth-dmv',
@@ -721,6 +722,9 @@ export const SCENES: Scene[] = [
     ],
   },
 ];
+
+/** All scenes: the hand-picked first batch, then batch 2 (catalog-batch2.ts). */
+export const SCENES: Scene[] = [...BATCH1, ...SCENES_BATCH2];
 
 export const findScene = (id: string | undefined) => SCENES.find((s) => s.id === id);
 export const sceneLength = (s: Scene) => Math.round(s.end - s.start);
