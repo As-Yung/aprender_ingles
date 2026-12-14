@@ -25,6 +25,8 @@ const ScenesPage = lazy(() => import('./modules/scenes/ScenesPage'));
 const ScenePlayPage = lazy(() => import('./modules/scenes/ScenePlayPage'));
 const RewardsPage = lazy(() => import('./modules/rewards/RewardsPage'));
 const PvpPage = lazy(() => import('./modules/pvp/PvpPage'));
+const ProfilePage = lazy(() => import('./modules/profile/ProfilePage'));
+const MyProfileRedirect = lazy(() => import('./modules/profile/ProfilePage').then((m) => ({ default: m.MyProfileRedirect })));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -70,6 +72,8 @@ export function App() {
                 <Route path="escenas/:sceneId" element={<ScenePlayPage />} />
                 <Route path="premios" element={<RewardsPage />} />
                 <Route path="pvp" element={<PvpPage />} />
+                <Route path="perfil" element={<MyProfileRedirect />} />
+                <Route path="perfil/:username" element={<ProfilePage />} />
                 <Route
                   path="admin"
                   element={

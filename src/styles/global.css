@@ -1955,3 +1955,17 @@ summary:focus-visible {
     margin: 0 0 0 28px;
   }
 }
+
+/* Player names that open a profile (src/modules/profile/PlayerLink.tsx). */
+.player-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+.player-link:hover,
+.player-link:focus-visible {
+  color: var(--primary);
+  text-decoration-color: var(--primary);
+}

@@ -4,6 +4,7 @@ import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
 import { SongApiError, songLeaderboard, useOnlineClient, type SongBoardRow } from './api';
 import { GENRES, type Genre } from './difficulty';
+import { PlayerLink } from '../profile/PlayerLink';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
@@ -78,7 +79,7 @@ export function SongLeaderboard({ level, onLevel, initialGenre = 'all', refreshK
               <tr key={`${r.rank}-${r.username}`} className={r.is_me ? 'me' : ''}>
                 <td>{MEDALS[r.rank - 1] ?? r.rank}</td>
                 <td>
-                  {r.username}
+                  <PlayerLink name={r.username} />
                   {r.is_me && ' (you)'}
                 </td>
                 <td>{r.score.toLocaleString('en')}</td>
