@@ -303,6 +303,15 @@ export default function DashboardPage() {
                   <small>Short official clips from series and movies. Fill the gaps, learn real phrases and climb the leaderboards by genre and level.</small>
                 </span>
               </Link>
+              <Link to="/pvp" className="game-banner game-banner--duel">
+                <span className="game-banner__emoji" aria-hidden="true">
+                  🏆
+                </span>
+                <span>
+                  <strong>Ranked battles · songs &amp; scenes</strong>
+                  <small>Play the same song or scene as a rival at your level. Win to climb from Bronze to Master. New season every month.</small>
+                </span>
+              </Link>
               <Link to="/arcade" className="game-banner game-banner--arcade">
                 <span className="game-banner__emoji" aria-hidden="true">
                   🕹️

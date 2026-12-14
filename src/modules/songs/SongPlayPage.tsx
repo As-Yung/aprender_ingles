@@ -15,6 +15,7 @@ import { createYouTubePlayer, type MusicPlayer } from './players';
 import { readOffset, readSongLevel, writeOffset, writeSongLevel } from './prefs';
 import { SongLeaderboard } from './SongLeaderboard';
 import { createSpotifyPlayer, disconnectSpotify, findTrack, spotifyConfigured, startSpotifyLogin, useSpotify, type SpotifyTrack } from './spotify';
+import type { DuelBinding } from '../pvp/binding';
 import './songs.css';
 
 type Phase = 'setup' | 'playing' | 'done';
@@ -64,16 +65,18 @@ export default function SongPlayPage() {
   return <SongPlayer key={`${song.id}-${song.lrclibId}-${song.youtubeId}`} song={song} />;
 }
 
-function SongPlayer({ song }: { song: Song }) {
+/** Plays one song. With `duel`, it is one side of a ranked PvP match (level, seed and scoring come from the match). */
+export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
   const ranked = song.id !== 'libre';
   const { session } = useAuth();
   const location = useLocation();
   const spotify = useSpotify();
   const { recordActivity } = useProgress();
-  const run = useSongRun();
+  const soloRun = useSongRun();
+  const run = duel?.run ?? soloRun;
 
-  const [level, setLevelState] = useState<LevelId>(readSongLevel);
-  const [source, setSource] = useState<Source>(spotify.status === 'ready' && ranked ? 'spotify' : 'youtube');
+  const [level, setLevelState] = useState<LevelId>(() => duel?.level ?? readSongLevel());
+  const [source, setSource] = useState<Source>(spotify.status === 'ready' && ranked && !duel ? 'spotify' : 'youtube');
   const [phase, setPhase] = useState<Phase>('setup');
   const [lines, setLines] = useState<LyricLine[] | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -264,7 +267,7 @@ function SongPlayer({ song }: { song: Song }) {
       player.current.seek(0);
       player.current.play();
     }
-    const ex = buildExercise(useLines, level, Math.floor(Math.random() * 2 ** 31));
+    const ex = buildExercise(useLines, level, duel?.seed ?? Math.floor(Math.random() * 2 ** 31));
     setExercise(ex);
     setPhase('playing');
     if (ranked && ex.gaps.length) void run.start(song.id, level, ex.gaps.length);
@@ -360,6 +363,7 @@ function SongPlayer({ song }: { song: Song }) {
         </div>
         {difficulty && <TierBadge d={difficulty} />}
       </header>
+      {duel?.panel}
 
       <div className="sg-play__grid">
         <div className="sg-stage">
@@ -427,20 +431,22 @@ function SongPlayer({ song }: { song: Song }) {
                 <p className="muted">{loadError || 'Measuring difficulty…'}</p>
               )}
 
-              <h2 className="section-title">Your level</h2>
-              <div className="sg-levels sg-levels--small" role="radiogroup" aria-label="Level">
-                {LEVELS.map((l) => (
-                  <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
-                    <b>{l.name}</b>
-                  </button>
-                ))}
-              </div>
+              <h2 className="section-title">{duel ? `Match level: ${level.toUpperCase()}` : 'Your level'}</h2>
+              {!duel && (
+                <div className="sg-levels sg-levels--small" role="radiogroup" aria-label="Level">
+                  {LEVELS.map((l) => (
+                    <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
+                      <b>{l.name}</b>
+                    </button>
+                  ))}
+                </div>
+              )}
               <p className="muted small">
                 {rule.mode === 'choice' ? 'Pick the missing word from 4 options.' : rule.hint ? 'Type the missing word (first letter shown).' : 'Type the missing word.'} Up to{' '}
                 {rule.maxGaps} gaps. The song pauses at each gap until you answer.
               </p>
 
-              {ranked && spotifyConfigured() && (
+              {ranked && !duel && spotifyConfigured() && (
                 <>
                   <h2 className="section-title">Play with</h2>
                   <div className="sg-row" role="radiogroup" aria-label="Music source">
@@ -485,7 +491,7 @@ function SongPlayer({ song }: { song: Song }) {
                 disabled={!lines || busy || (source === 'spotify' && spotify.status !== 'ready')}
                 onClick={() => void start()}
               >
-                {busy ? 'Starting…' : lines ? '▶ Start' : loadError ? 'Lyrics not available' : 'Loading lyrics…'}
+                {busy ? 'Starting…' : lines ? (duel ? '⚔️ Start the battle' : '▶ Start') : loadError ? 'Lyrics not available' : 'Loading lyrics…'}
               </button>
             </div>
           )}
@@ -580,7 +586,7 @@ function SongPlayer({ song }: { song: Song }) {
         )}
       </div>
 
-      {phase === 'done' && exercise && (
+      {phase === 'done' && exercise && !duel && (
         <Results
           song={song}
           exercise={exercise}

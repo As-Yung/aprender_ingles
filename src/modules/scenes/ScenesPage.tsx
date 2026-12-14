@@ -41,6 +41,12 @@ export default function ScenesPage() {
           block
           text="Mira una escena corta de una serie o película real y completa las palabras que faltan. Luego aprende las frases útiles que se dicen. Cada escena tiene una dificultad según la velocidad, el vocabulario, la jerga, el acento y si hablan varios a la vez."
         />
+        <p className="sg-row">
+          <Link to="/pvp?mode=scene" className="btn btn--small">
+            ⚔️ Ranked battles (PvP)
+          </Link>
+          <span className="muted small">Same scene, same gaps, real rival. Climb from Bronze to Master.</span>
+        </p>
         <div className="sg-levels" role="radiogroup" aria-label="Your English level">
           {LEVELS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
