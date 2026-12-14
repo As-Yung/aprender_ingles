@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { describeEvent, gainsText } from '../modules/rewards/describe';
 import { ACHIEVEMENTS, ITEMS, ITEM_BY_ID, levelFromXp, levelXp, QUESTS, STARTER_STICKERS } from '../modules/rewards/catalog';
 
-const SQL = readFileSync('supabase/migrations/20261217100000_rewards.sql', 'utf8');
+const SQL = readFileSync('supabase/migrations/20261219000000_rewards.sql', 'utf8');
 
 function sqlRows(table: string): string[][] {
   const block = SQL.split(`insert into public.${table}`)[1]!.split('on conflict')[0]!;

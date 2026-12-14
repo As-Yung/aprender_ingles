@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /**
- * Server side of the rewards (supabase/migrations/20261217100000_rewards.sql).
+ * Server side of the rewards (supabase/migrations/20261219000000_rewards.sql).
  * The browser never decides what it earns: it only reads, opens chests, buys and equips.
  */
 export interface RewardProfile {

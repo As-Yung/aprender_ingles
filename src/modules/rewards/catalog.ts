@@ -1,5 +1,5 @@
 /**
- * Rewards catalog (same ids as supabase/migrations/20261217100000_rewards.sql; a test checks it).
+ * Rewards catalog (same ids as supabase/migrations/20261219000000_rewards.sql; a test checks it).
  * All art is original: a small robot mascot ("Bitsy") and simple shapes drawn in SVG.
  *
  * What a learner can earn (nothing here gives an advantage in games: no pay-to-win):
