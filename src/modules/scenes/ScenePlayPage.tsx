@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Es } from '../../components/Es';
 import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
+import { useProgress } from '../../core/progress/ProgressContext';
 import type { SongRun } from '../songs/api';
 import { buildExercise, checkAnswer, type Exercise, type Gap } from '../songs/gaps';
 import { createYouTubePlayer, type MusicPlayer } from '../songs/players';
@@ -44,6 +45,7 @@ export default function ScenePlayPage() {
 }
 
 function ScenePlayer({ scene }: { scene: Scene }) {
+  const { recordActivity } = useProgress();
   const run = useSceneRun();
   const [level, setLevelState] = useState<LevelId>(readSceneLevel);
   const [phase, setPhase] = useState<Phase>('setup');
@@ -161,7 +163,8 @@ function ScenePlayer({ scene }: { scene: Scene }) {
     setFinal(r);
     setPhase('done');
     setBusy(false);
-  }, [run]);
+    recordActivity();
+  }, [run, recordActivity]);
 
   useEffect(() => {
     if (phase === 'playing' && ended && answeredAll) void finish();

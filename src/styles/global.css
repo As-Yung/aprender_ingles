@@ -333,6 +333,31 @@ code {
 .menu__item--danger {
   color: var(--bad);
 }
+/* Nav pages that don't fit the mobile tab bar: only listed in the menu on phones. */
+.menu__item--mobile {
+  display: none;
+}
+.streak-chip--pending {
+  opacity: 0.6;
+}
+@media (max-width: 1180px) {
+  .brand__name {
+    display: none;
+  }
+  .topnav__link {
+    padding: 8px 9px;
+  }
+}
+@media (max-width: 1000px) {
+  .topnav__link-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
 .tabbar {
   display: none;
 }
@@ -395,6 +420,9 @@ code {
 @media (max-width: 820px) {
   .topnav {
     display: none;
+  }
+  .menu__item--mobile {
+    display: block;
   }
   .brand__name {
     display: none;

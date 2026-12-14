@@ -3,6 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Es } from '../../components/Es';
 import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
+import { useProgress } from '../../core/progress/ProgressContext';
 import { useAuth } from '../../core/auth/AuthContext';
 import { useSongRun, type SongRun } from './api';
 import { findSong, songDifficulty, type Song } from './catalog';
@@ -68,6 +69,7 @@ function SongPlayer({ song }: { song: Song }) {
   const { session } = useAuth();
   const location = useLocation();
   const spotify = useSpotify();
+  const { recordActivity } = useProgress();
   const run = useSongRun();
 
   const [level, setLevelState] = useState<LevelId>(readSongLevel);
@@ -214,7 +216,8 @@ function SongPlayer({ song }: { song: Song }) {
     setFinal(r);
     setPhase('done');
     setBusy(false);
-  }, [run]);
+    recordActivity();
+  }, [run, recordActivity]);
 
   // Song over and everything answered → results.
   useEffect(() => {

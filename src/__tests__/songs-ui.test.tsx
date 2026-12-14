@@ -34,6 +34,7 @@ vi.mock('../modules/songs/players', () => ({
 }));
 
 import { AuthProvider } from '../core/auth/AuthContext';
+import { ProgressProvider } from '../core/progress/ProgressContext';
 import SongPlayPage from '../modules/songs/SongPlayPage';
 import SongsPage from '../modules/songs/SongsPage';
 import { SONGS } from '../modules/songs/catalog';
@@ -51,12 +52,14 @@ function render(path: string) {
   act(() => {
     root.render(
       <AuthProvider>
+        <ProgressProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/canciones" element={<SongsPage />} />
             <Route path="/canciones/:songId" element={<SongPlayPage />} />
           </Routes>
         </MemoryRouter>
+      </ProgressProvider>
       </AuthProvider>,
     );
   });

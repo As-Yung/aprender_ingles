@@ -4,6 +4,7 @@ import { config } from '../config/env';
 import { useAuth } from '../core/auth/AuthContext';
 import { SPANISH_HELP_LABEL, setSpanishHelp, useSpanishHelp, type SpanishHelp } from '../core/i18n/spanishHelp';
 import { isMastered } from '../core/progress/misses';
+import { currentStreak, practisedToday } from '../core/progress/streak';
 import { useProgress } from '../core/progress/ProgressContext';
 import { AskAiPanel } from '../modules/ai-tutor/AskAiPanel';
 import '../styles/game-banner.css';
@@ -15,6 +16,8 @@ interface NavItem {
   label: string;
   end?: boolean;
   badge?: number;
+  /** Shown in the mobile bottom tab bar (max 5). The rest live in the account menu on phones. */
+  tab?: boolean;
 }
 
 export function Layout() {
@@ -33,29 +36,35 @@ export function Layout() {
   }, [location.pathname]);
 
   const items: NavItem[] = [
-    { to: '/', icon: '🏠', label: 'Home', end: true },
-    { to: '/arcade', icon: '🕹️', label: 'Games' },
+    { to: '/', icon: '🏠', label: 'Home', end: true, tab: true },
+    { to: '/arcade', icon: '🕹️', label: 'Games', tab: true },
+    { to: '/canciones', icon: '🎵', label: 'Songs', tab: true },
+    { to: '/escenas', icon: '🎬', label: 'Scenes', tab: true },
     { to: '/duelo', icon: '🤺', label: 'Duel' },
-    { to: '/repaso', icon: '🐛', label: 'Bug Hunt', badge: bugs },
+    { to: '/repaso', icon: '🐛', label: 'Bug Hunt', badge: bugs, tab: true },
     { to: '/voz', icon: '🔊', label: 'Voice' },
   ];
+  const streak = currentStreak(data.streak);
+  const doneToday = practisedToday(data.streak);
   const isAdmin = session?.user.role === 'admin';
   const username = session?.user.username ?? '';
 
-  const navLinks = (cls: string) =>
-    items.map((it) => (
-      <NavLink key={it.to} to={it.to} end={it.end} className={cls}>
-        <span className={`${cls}-icon`} aria-hidden="true">
-          {it.icon}
-        </span>
-        <span className={`${cls}-label`}>{it.label}</span>
-        {!!it.badge && (
-          <span className="nav-badge" aria-label={`${it.badge} to review`}>
-            {it.badge}
+  const navLinks = (cls: string, onlyTabs = false) =>
+    items
+      .filter((it) => !onlyTabs || it.tab)
+      .map((it) => (
+        <NavLink key={it.to} to={it.to} end={it.end} className={cls} title={it.label}>
+          <span className={`${cls}-icon`} aria-hidden="true">
+            {it.icon}
           </span>
-        )}
-      </NavLink>
-    ));
+          <span className={`${cls}-label`}>{it.label}</span>
+          {!!it.badge && (
+            <span className="nav-badge" aria-label={`${it.badge} to review`}>
+              {it.badge}
+            </span>
+          )}
+        </NavLink>
+      ));
 
   return (
     <div className="app">
@@ -83,9 +92,14 @@ export function Layout() {
           )}
         </nav>
         <div className="topbar__user">
-          {data.streak.count > 0 && (
-            <span className="streak-chip" title="Day streak">
-              🔥 {data.streak.count}
+          {streak > 0 && (
+            <span
+              className={`streak-chip${doneToday ? '' : ' streak-chip--pending'}`}
+              title={
+                doneToday ? `${streak}-day streak. Done for today!` : `${streak}-day streak. Practise today to keep it!`
+              }
+            >
+              🔥 {streak}
             </span>
           )}
           <ThemeToggle />
@@ -122,16 +136,28 @@ export function Layout() {
                   🛡️ Admin
                 </button>
               )}
-              <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/canciones')}>
-                🎵 Sing &amp; Learn
-              </button>
-              <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/escenas')}>
-                🎬 Scene Practice
-              </button>
+              {items
+                .filter((it) => !it.tab)
+                .map((it) => (
+                  <button
+                    key={it.to}
+                    className="menu__item menu__item--mobile"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => navigate(it.to)}
+                  >
+                    {it.icon} {it.label}
+                  </button>
+                ))}
               <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/ia')}>
                 🤖 AI tutor
               </button>
-              <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/cambiar-contrasena')}>
+              <button
+                className="menu__item"
+                type="button"
+                role="menuitem"
+                onClick={() => navigate('/cambiar-contrasena')}
+              >
                 🔑 Change password
               </button>
               <button
@@ -159,7 +185,7 @@ export function Layout() {
       </footer>
       <AskAiPanel />
       <nav className="tabbar" aria-label="Main (mobile)">
-        {navLinks('tabbar__link')}
+        {navLinks('tabbar__link', true)}
       </nav>
     </div>
   );
