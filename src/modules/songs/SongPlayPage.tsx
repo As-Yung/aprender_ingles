@@ -12,7 +12,7 @@ import { DifficultyBars, GenreChip, TierBadge, reasons } from './DifficultyView'
 import { buildExercise, checkAnswer, LEVEL_RULES, type Exercise, type Gap } from './gaps';
 import { findLinesFor, loadLines } from './lrclib';
 import { createYouTubePlayer, type MusicPlayer } from './players';
-import { readOffset, readSongLevel, writeOffset, writeSongLevel } from './prefs';
+import { MAX_OFFSET, readOffset, readSongLevel, writeOffset, writeSongLevel } from './prefs';
 import { SongLeaderboard } from './SongLeaderboard';
 import { createSpotifyPlayer, disconnectSpotify, findTrack, spotifyConfigured, startSpotifyLogin, useSpotify, type SpotifyTrack } from './spotify';
 import type { DuelBinding } from '../pvp/binding';
@@ -44,6 +44,7 @@ function customSong(p: URLSearchParams): Song | null {
     youtubeId: yt,
     lrclibId: lrc,
     duration: Math.min(1200, Math.max(30, Number(p.get('d')) || 240)),
+    videoDuration: Number(p.get('vd')) > 0 ? Math.min(7200, Number(p.get('vd'))) : undefined,
     stats: { wps: 0, peakWps: 0, rareShare: 0, uniqueRatio: 0, slangPer100: 0, totalWords: 0 },
   };
 }
@@ -87,7 +88,10 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [ended, setEnded] = useState(false);
-  const [delay, setDelayState] = useState(() => readOffset(song.id === 'libre' ? `libre-${song.lrclibId}` : song.id));
+  const offsetKey = song.id === 'libre' ? `libre-${song.lrclibId}-${song.youtubeId}` : song.id;
+  const [delay, setDelayState] = useState(() => readOffset(offsetKey));
+  const [synced, setSynced] = useState(() => readOffset(offsetKey) !== 0);
+  const [syncNote, setSyncNote] = useState('');
   const [typed, setTyped] = useState('');
   const [flash, setFlash] = useState<Result | null>(null);
   const [final, setFinal] = useState<SongRun | null>(null);
@@ -117,9 +121,30 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
     setLevelState(l);
   };
   const setDelay = (v: number) => {
-    const r = Math.round(v * 4) / 4;
-    writeOffset(song.id === 'libre' ? `libre-${song.lrclibId}` : song.id, r);
-    setDelayState(Math.max(-5, Math.min(5, r)));
+    const r = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, Math.round(v * 20) / 20));
+    writeOffset(offsetKey, r);
+    setDelayState(r);
+    delayRef.current = r;
+    setSynced(true);
+  };
+
+  // The video is longer/shorter than the synced lyrics (intro, outro, a different cut) → the user must sync once.
+  const lengthGap = song.videoDuration ? song.videoDuration - song.duration : 0;
+  const needsSync = Math.abs(lengthGap) > 3;
+  const holdGapsRef = useRef(false);
+  holdGapsRef.current = needsSync && !synced;
+
+  /** "Tap the line you hear": the tapped line starts now, so the lyrics jump into place in one tap. */
+  const syncToLine = (i: number) => {
+    const p = player.current;
+    const line = exercise?.lines[i];
+    // Only while the song plays: a paused player would give the wrong moment.
+    if (!p || !line || !p.playing()) return;
+    const d = p.time() - line.t;
+    setDelay(d);
+    setCurrent(i);
+    setSyncNote(`Synced ✓ (${d > 0 ? '+' : ''}${(Math.round(d * 20) / 20).toFixed(2)} s)`);
+    window.setTimeout(() => setSyncNote(''), 2000);
   };
 
   // 1) Lyrics (YouTube version) as soon as the page opens.
@@ -177,7 +202,8 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
       }
       setCurrent(idx);
       const pending = exercise.gaps.find((g) => !resultsRef.current[g.index]);
-      if (pending && p.playing()) {
+      // Until a mismatched video is synced, don't stop for gaps (the lyrics are still in the wrong place).
+      if (pending && p.playing() && !holdGapsRef.current) {
         const line = exercise.lines[pending.line];
         if (line && now >= line.end - 0.15) {
           p.pause();
@@ -406,6 +432,11 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
                 <button type="button" className="icon-btn icon-btn--small" onClick={() => setDelay(delay + 0.25)} aria-label="Show lyrics later">
                   +
                 </button>
+                {delay !== 0 && (
+                  <button type="button" className="link-btn" onClick={() => setDelay(0)}>
+                    reset
+                  </button>
+                )}
               </span>
               {answeredAll && (
                 <button type="button" className="btn btn--small btn--ok" onClick={() => void finish()} disabled={busy}>
@@ -509,9 +540,44 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
                 <span style={{ width: `${total ? (Object.keys(results).length / total) * 100 : 0}%` }} />
               </div>
             </div>
-            <ol className="sg-lyrics" ref={lyricsBox} aria-label="Lyrics">
+            {needsSync && !synced ? (
+              <div className="callout sg-sync-tip">
+                <p>
+                  ⚠️ This video is <b>{Math.round(Math.abs(lengthGap))} s {lengthGap > 0 ? 'longer' : 'shorter'}</b> than the lyrics (an intro, an outro or
+                  a different cut), so the lyrics will be out of time. <b>When the singing starts, tap the first line</b> (or the line you hear).
+                </p>
+                <Es
+                  block
+                  text="El video dura distinto que la letra (tiene intro o final extra). Cuando empiece a cantar, toca la primera línea (o la que estás oyendo) y la letra se acomoda sola."
+                />
+                {exercise.lines[0] && (
+                  <button type="button" className="btn btn--small" onClick={() => syncToLine(0)}>
+                    🎤 The singing starts now
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="muted small sg-sync-hint">
+                {syncNote || 'Out of sync? Tap the line you are hearing right now.'}
+              </p>
+            )}
+            <ol className="sg-lyrics" ref={lyricsBox} aria-label="Lyrics (tap the line you hear to sync)">
               {exercise.lines.map((line, i) => (
-                <li key={i} data-line={i} className={`sg-line${i === current ? ' is-current' : ''}${i < current ? ' is-past' : ''}`}>
+                <li
+                  key={i}
+                  data-line={i}
+                  className={`sg-line sg-line--tap${i === current ? ' is-current' : ''}${i < current ? ' is-past' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  title="Tap when you hear this line to sync the lyrics"
+                  onClick={() => syncToLine(i)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      syncToLine(i);
+                    }
+                  }}
+                >
                   {line.pieces.map((p, k) => {
                     if (p.kind === 'text') return <span key={k}>{p.text}</span>;
                     const gap = exercise.gaps[p.gap];

@@ -10,3 +10,8 @@ export function readSceneLevel(): LevelId {
   return LEVELS.includes(v as LevelId) ? (v as LevelId) : 'a2';
 }
 export const writeSceneLevel = (l: LevelId) => writeJson('local', LEVEL_KEY, l);
+
+/** "Subtitles" switch for watching (the official YouTube captions). On by default. */
+const SUBS_KEY = 'scenes.subtitles';
+export const readSceneSubtitles = (): boolean => readJson<unknown>('local', SUBS_KEY, true) !== false;
+export const writeSceneSubtitles = (on: boolean) => writeJson('local', SUBS_KEY, on);

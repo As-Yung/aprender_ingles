@@ -51,6 +51,7 @@ function LayoutInner() {
     { to: '/arcade', icon: '🕹️', label: 'Games', tab: true },
     { to: '/canciones', icon: '🎵', label: 'Songs', tab: true },
     { to: '/escenas', icon: '🎬', label: 'Scenes', tab: true },
+    { to: '/pvp', icon: '⚔️', label: 'PvP' },
     { to: '/duelo', icon: '🤺', label: 'Duel' },
     { to: '/repaso', icon: '🐛', label: 'Bug Hunt', badge: bugs, tab: true },
     { to: '/voz', icon: '🔊', label: 'Voice' },

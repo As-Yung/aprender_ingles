@@ -12,6 +12,11 @@ export interface MusicPlayer {
   playing(): boolean;
   /** Playback speed (YouTube only: 0.75 = slower, for hard lines). */
   setRate?(rate: number): void;
+  /**
+   * YouTube only: show or hide the video's own English captions, drawn by the YouTube player.
+   * The text comes from YouTube at play time; we never copy or store it.
+   */
+  setCaptions?(on: boolean): void;
   destroy(): void;
 }
 
@@ -32,6 +37,9 @@ interface YTPlayer {
   getCurrentTime(): number;
   getPlayerState(): number;
   setPlaybackRate?(rate: number): void;
+  loadModule?(name: string): void;
+  unloadModule?(name: string): void;
+  setOption?(module: string, option: string, value: unknown): void;
   destroy(): void;
 }
 interface YTNamespace {
@@ -83,15 +91,28 @@ export async function createYouTubePlayer(host: HTMLElement, videoId: string, ev
   let last = 0;
   let isPlaying = false;
   let timer = 0;
+  let wantCaptions = false;
+  // The captions module only exists once the video has started, so this runs again on every "playing".
+  const applyCaptions = () => {
+    try {
+      if (wantCaptions) {
+        p.loadModule?.('captions');
+        p.setOption?.('captions', 'track', { languageCode: 'en' });
+      } else p.unloadModule?.('captions');
+    } catch {
+      /* player not ready yet */
+    }
+  };
   const p = new YT.Player(mount, {
     host: 'https://www.youtube-nocookie.com',
     videoId,
     width: '100%',
     height: '100%',
-    playerVars: { playsinline: 1, rel: 0, cc_load_policy: 0, iv_load_policy: 3, origin: window.location.origin },
+    playerVars: { playsinline: 1, rel: 0, cc_load_policy: 0, cc_lang_pref: 'en', hl: 'en', iv_load_policy: 3, origin: window.location.origin },
     events: {
       onReady: () => ev.onReady?.(),
       onStateChange: (e: { data: number }) => {
+        if (e.data === 1) applyCaptions();
         // 1 playing, 2 paused, 0 ended, 3 buffering
         const now = e.data === 1;
         if (now !== isPlaying) {
@@ -126,6 +147,10 @@ export async function createYouTubePlayer(host: HTMLElement, videoId: string, ev
     },
     playing: () => isPlaying,
     setRate: (r) => p.setPlaybackRate?.(r),
+    setCaptions: (on) => {
+      wantCaptions = on;
+      applyCaptions();
+    },
     destroy: () => {
       window.clearInterval(timer);
       try {

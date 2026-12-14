@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import '../../styles/game-banner.css';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Es } from '../../components/Es';
 import { LEVELS } from '../../content';
@@ -41,12 +42,15 @@ export default function SongsPage() {
           block
           text="Escucha una canción real y completa las palabras que faltan mientras suena. Cada canción tiene una dificultad según su velocidad, vocabulario, jerga y estilo (no es lo mismo una balada lenta que un rock o un rap)."
         />
-        <p className="sg-row">
-          <Link to="/pvp?mode=song" className="btn btn--small">
-            ⚔️ Ranked battles (PvP)
-          </Link>
-          <span className="muted small">Same song, same gaps, real rival. Climb from Bronze to Master.</span>
-        </p>
+        <Link to="/pvp?mode=song" className="game-banner game-banner--duel pvp-banner">
+          <span className="game-banner__emoji" aria-hidden="true">
+            ⚔️
+          </span>
+          <span>
+            <strong>Ranked PvP · play against a real rival</strong>
+            <small>Same song, same gaps, at the same time. Win to climb from Bronze to Master.</small>
+          </span>
+        </Link>
         <div className="sg-levels" role="radiogroup" aria-label="Your English level">
           {LEVELS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
@@ -69,6 +73,9 @@ export default function SongsPage() {
             {label}
           </button>
         ))}
+        <Link to="/pvp?mode=song" className="tab">
+          ⚔️ PvP battles
+        </Link>
       </div>
 
       {tab === 'songs' && <Catalog level={level} />}
@@ -379,7 +386,7 @@ function AnySong() {
             disabled={!ytId}
             onClick={() =>
               navigate(
-                `/canciones/libre?${new URLSearchParams({ lrc: String(picked.id), yt: ytId ?? '', g: genre, t: picked.trackName.slice(0, 100), a: picked.artistName.slice(0, 100), d: String(Math.round(picked.duration)) })}`,
+                `/canciones/libre?${new URLSearchParams({ lrc: String(picked.id), yt: ytId ?? '', g: genre, t: picked.trackName.slice(0, 100), a: picked.artistName.slice(0, 100), d: String(Math.round(picked.duration)), ...(video && video.id === ytId ? { vd: String(Math.round(video.duration)) } : {}) })}`,
               )
             }
           >

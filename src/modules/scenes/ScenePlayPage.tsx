@@ -12,7 +12,7 @@ import { useSceneRun } from './api';
 import { SCENES, findScene, sceneDifficulty, sceneStats, type Phrase, type Scene } from './catalog';
 import { sceneGenreInfo } from './difficulty';
 import { SCENE_RULES } from './gaps';
-import { readSceneLevel, writeSceneLevel } from './prefs';
+import { readSceneLevel, readSceneSubtitles, writeSceneLevel, writeSceneSubtitles } from './prefs';
 import { SceneLeaderboard } from './SceneLeaderboard';
 import { SceneBars, SceneGenreChip, SceneTierBadge, sceneReasons } from './SceneView';
 import type { DuelBinding } from '../pvp/binding';
@@ -24,6 +24,8 @@ export const REWIND_SECONDS = 5;
 export const SLOW_RATE = 0.75;
 
 type Phase = 'setup' | 'playing' | 'done';
+/** Watching without gaps: just the excerpt, or the whole official clip (for context). */
+type Watch = 'excerpt' | 'full' | null;
 interface Result {
   typed: string;
   ok: boolean;
@@ -58,7 +60,10 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [ended, setEnded] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
+  const [watch, setWatch] = useState<Watch>(null);
+  const [subs, setSubsState] = useState(readSceneSubtitles);
+  const [ready, setReady] = useState(false);
+  const [clock, setClock] = useState(0);
   const [slow, setSlow] = useState(false);
   const [typed, setTyped] = useState('');
   const [flash, setFlash] = useState<Result | null>(null);
@@ -90,6 +95,7 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
     let off = false;
     const el = host.current;
     void createYouTubePlayer(el, scene.youtubeId, {
+      onReady: () => setReady(true),
       onPlayingChange: (p) => setPlaying(p),
       onEnded: () => setEnded(true),
       onError: (m) => setPlayerError(m),
@@ -107,21 +113,35 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
     };
   }, [scene.youtubeId]);
 
+  // Official YouTube captions: on while watching (if the learner wants them), always off during the
+  // exercise so they don't give the missing words away.
+  const captionsOn = subs && phase !== 'playing';
+  useEffect(() => {
+    player.current?.setCaptions?.(captionsOn);
+  }, [captionsOn, ready, watch]);
+
+  const setSubs = (on: boolean) => {
+    writeSceneSubtitles(on);
+    setSubsState(on);
+  };
+
   const activeGap: Gap | null = useMemo(() => exercise?.gaps.find((x) => !results[x.index]) ?? null, [exercise, results]);
   const answeredAll = !!exercise && exercise.gaps.every((x) => results[x.index]);
 
   // Sync loop: highlight the line being said, pause at the end of a line with a pending gap,
   // and stop at the end of the excerpt (the rest of the clip is not part of the exercise).
   useEffect(() => {
-    if (phase !== 'playing' && !previewing) return;
+    if (phase !== 'playing' && !watch) return;
     const id = window.setInterval(() => {
       const p = player.current;
       if (!p) return;
       const now = p.time();
-      if (now >= scene.end && p.playing()) {
+      if (watch) setClock(now);
+      // The exercise and "watch the scene" stop at the end of the excerpt; "whole clip" plays to the end.
+      if (now >= scene.end && p.playing() && watch !== 'full') {
         p.pause();
         setEnded(true);
-        setPreviewing(false);
+        setWatch(null);
       }
       if (phase !== 'playing' || !exercise) return;
       let idx = -1;
@@ -140,7 +160,7 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [phase, previewing, exercise, scene.end]);
+  }, [phase, watch, exercise, scene.end]);
 
   // ← key = go back a few seconds (except while typing).
   useEffect(() => {
@@ -173,13 +193,13 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
     if (phase === 'playing' && ended && answeredAll) void finish();
   }, [phase, ended, answeredAll, finish]);
 
-  const playFrom = (t: number) => {
+  const playFrom = (t: number, from = scene.start) => {
     const p = player.current;
     if (!p) return false;
     setEnded(false);
     setWaiting(false);
     p.setRate?.(slow ? SLOW_RATE : 1);
-    p.seek(Math.max(scene.start, t));
+    p.seek(Math.max(from, t));
     p.play();
     return true;
   };
@@ -188,13 +208,20 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
   const preview = () => {
     setPlayerError('');
     if (!playFrom(scene.start)) return setPlayerError('The video is still loading. Try again in a second.');
-    setPreviewing(true);
+    setWatch('excerpt');
     setPlays((n) => n + 1);
+  };
+
+  /** The whole official clip from the beginning, with YouTube's own subtitles, so you know what happens around the scene. */
+  const watchFull = () => {
+    setPlayerError('');
+    if (!playFrom(0, 0)) return setPlayerError('The video is still loading. Try again in a second.');
+    setWatch('full');
   };
 
   const start = () => {
     setPlayerError('');
-    setPreviewing(false);
+    setWatch(null);
     if (!playFrom(scene.start)) return setPlayerError('The video is still loading. Try again in a second.');
     setResults({});
     setFinal(null);
@@ -368,10 +395,18 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
                 {rule.maxGaps} gaps. The scene pauses at each gap until you answer. You can repeat any line as many times as you need.
               </p>
               <Es block text="Puedes repetir la frase, retroceder 5 segundos (tecla ←), ver la escena otra vez o ponerla más lenta todas las veces que quieras." />
+              <p className="muted small">
+                Lost? Watch the <b>whole clip</b> first, with subtitles: you see everything that is said before and after the scene. Subtitles are hidden during the exercise.
+              </p>
+              <Es block text="¿Te pierdes? Mira el clip completo con subtítulos antes del ejercicio: verás todo lo que se dice antes y después de la escena. Los subtítulos son los oficiales de YouTube y se ocultan durante el ejercicio." />
               <div className="sg-row">
-                <button type="button" className="btn btn--ghost" onClick={preview} disabled={previewing}>
+                <button type="button" className="btn btn--ghost" onClick={preview} disabled={watch === 'excerpt'}>
                   👀 {plays ? 'Watch again' : 'Watch first'} (no gaps)
                 </button>
+                <button type="button" className="btn btn--ghost" onClick={watchFull} disabled={watch === 'full'} title="The whole official clip from the start, with subtitles">
+                  📺 Whole clip
+                </button>
+                <SubtitlesSwitch on={subs} onChange={setSubs} />
                 <button type="button" className={`btn btn--ghost${slow ? ' is-on' : ''}`} aria-pressed={slow} onClick={toggleSlow}>
                   🐢 {slow ? `Slow ${SLOW_RATE}×` : 'Normal speed'}
                 </button>
@@ -382,6 +417,10 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
             </div>
           )}
         </div>
+
+        {phase === 'setup' && watch && (
+          <WatchPanel scene={scene} clock={clock} watch={watch} subs={subs} />
+        )}
 
         {phase === 'playing' && exercise && (
           <div className="sg-panel">
@@ -484,9 +523,47 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
             setExercise(null);
           }}
           onWatch={restartScene}
+          onWatchFull={watchFull}
         />
       )}
     </div>
+  );
+}
+
+/** While watching without gaps: the scene's lines follow the video; outside the excerpt, YouTube's subtitles do the job. */
+function WatchPanel({ scene, clock, watch, subs }: { scene: Scene; clock: number; watch: Exclude<Watch, null>; subs: boolean }) {
+  const inScene = clock >= scene.start - 0.5 && clock <= scene.end;
+  let current = -1;
+  scene.lines.forEach((l, i) => {
+    if (l.t <= clock + 0.05) current = i;
+  });
+  return (
+    <div className="sg-panel sc-watch" aria-live="polite">
+      <p className={`sc-watch__where${inScene ? ' is-in' : ''}`}>
+        {inScene ? '🎯 This is the part of the exercise' : clock < scene.start ? `⏳ Before the scene (it starts at ${fmt(scene.start)})` : '✅ After the scene'}
+      </p>
+      {!inScene && (
+        <p className="muted small">
+          {subs ? 'Read the subtitles on the video to follow the story.' : 'Turn on 💬 Subtitles to read everything that is said.'}
+          {watch === 'full' && ' The whole clip plays to the end.'}
+        </p>
+      )}
+      <ol className="sg-lyrics" aria-label="Dialogue of the scene">
+        {scene.lines.map((l, i) => (
+          <li key={i} className={`sg-line${inScene && i === current ? ' is-current' : ''}${inScene && i < current ? ' is-past' : ''}`}>
+            {l.who && <small className="sc-who">{l.who}</small>} {l.text}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function SubtitlesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" className={`btn btn--ghost${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => onChange(!on)} title="Official YouTube subtitles while you watch (hidden during the exercise)">
+      💬 Subtitles {on ? 'on' : 'off'}
+    </button>
   );
 }
 
@@ -502,6 +579,7 @@ function Results({
   level,
   onAgain,
   onWatch,
+  onWatchFull,
 }: {
   scene: Scene;
   exercise: Exercise;
@@ -512,6 +590,7 @@ function Results({
   level: LevelId;
   onAgain: () => void;
   onWatch: () => void;
+  onWatchFull: () => void;
 }) {
   const total = exercise.gaps.length;
   const correct = exercise.gaps.filter((x) => results[x.index]?.ok).length;
@@ -580,6 +659,9 @@ function Results({
         </button>
         <button type="button" className="btn btn--ghost" onClick={onWatch}>
           👀 Watch the scene again
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={onWatchFull}>
+          📺 Whole clip with subtitles
         </button>
         <Link to="/escenas" className="btn btn--ghost">
           🎬 More scenes

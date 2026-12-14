@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import '../../styles/game-banner.css';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Es } from '../../components/Es';
 import { LEVELS } from '../../content';
@@ -41,12 +42,15 @@ export default function ScenesPage() {
           block
           text="Mira una escena corta de una serie o película real y completa las palabras que faltan. Luego aprende las frases útiles que se dicen. Cada escena tiene una dificultad según la velocidad, el vocabulario, la jerga, el acento y si hablan varios a la vez."
         />
-        <p className="sg-row">
-          <Link to="/pvp?mode=scene" className="btn btn--small">
-            ⚔️ Ranked battles (PvP)
-          </Link>
-          <span className="muted small">Same scene, same gaps, real rival. Climb from Bronze to Master.</span>
-        </p>
+        <Link to="/pvp?mode=scene" className="game-banner game-banner--duel pvp-banner">
+          <span className="game-banner__emoji" aria-hidden="true">
+            ⚔️
+          </span>
+          <span>
+            <strong>Ranked PvP · play against a real rival</strong>
+            <small>Same scene, same gaps, at the same time. Win to climb from Bronze to Master.</small>
+          </span>
+        </Link>
         <div className="sg-levels" role="radiogroup" aria-label="Your English level">
           {LEVELS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
@@ -69,6 +73,9 @@ export default function ScenesPage() {
             {label}
           </button>
         ))}
+        <Link to="/pvp?mode=scene" className="tab">
+          ⚔️ PvP battles
+        </Link>
       </div>
 
       {tab === 'scenes' && <Catalog level={level} />}

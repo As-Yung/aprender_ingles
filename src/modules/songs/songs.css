@@ -395,6 +395,30 @@
   line-height: 1.6;
   transition: background 0.2s, color 0.2s;
 }
+.sg-line--tap {
+  cursor: pointer;
+}
+.sg-line--tap:hover {
+  background: var(--surface-hover);
+}
+.sg-line--tap:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.sg-sync-hint {
+  margin: 0 0 6px;
+}
+.sg-sync-tip {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.sg-sync-tip p {
+  margin: 0;
+}
+.sg-sync-tip .btn {
+  justify-self: start;
+}
 .sg-line.is-past {
   opacity: 0.6;
 }
