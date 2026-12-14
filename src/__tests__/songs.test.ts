@@ -4,6 +4,7 @@ import { SONGS, songDifficulty } from '../modules/songs/catalog';
 import { GENRES, analyzeLyrics, parseLrc, scoreDifficulty, words, type LyricStats } from '../modules/songs/difficulty';
 import { LEVEL_RULES, buildExercise, checkAnswer, normalizeWord } from '../modules/songs/gaps';
 import { parseYouTubeId } from '../modules/songs/lrclib';
+import { songQueryFromVideo } from '../modules/songs/players';
 import type { LevelId } from '../content/types';
 
 // Original practice lyrics written for the tests (not from any real song).
@@ -147,6 +148,13 @@ describe('Helpers and security', () => {
     expect(parseYouTubeId('hLQl3WQQoQ0')).toBe('hLQl3WQQoQ0');
     expect(parseYouTubeId('https://evil.example/watch?v=hLQl3WQQoQ0')).toBeNull();
     expect(parseYouTubeId('javascript:alert(1)')).toBeNull();
+  });
+
+  it('turns a YouTube title into a lyrics search', () => {
+    expect(songQueryFromVideo('Adele - Hello (Official Music Video)', 'AdeleVEVO')).toMatchObject({ artist: 'Adele', track: 'Hello' });
+    expect(songQueryFromVideo('Hello', 'Adele - Topic')).toMatchObject({ query: 'Adele Hello' });
+    expect(songQueryFromVideo('Mark Ronson - Uptown Funk (Official Video) ft. Bruno Mars', 'Mark Ronson').track).toBe('Uptown Funk');
+    expect(songQueryFromVideo('Imagine Dragons - Believer [Lyrics]', 'Some Lyrics Channel').query).toBe('Imagine Dragons Believer');
   });
 
   it('CSP allows only the music hosts it needs', () => {

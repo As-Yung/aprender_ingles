@@ -11,7 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => ({ time: 0, playing: false, plays: 0, pauses: 0, events: null as null | { onEnded?: () => void } }));
 vi.mock('../core/auth/index', async (orig) => ({ ...(await orig<object>()), getAuthService: () => Promise.resolve(null) }));
-vi.mock('../modules/songs/players', () => ({
+vi.mock('../modules/songs/players', async (orig) => ({
+  songQueryFromVideo: (await orig<typeof import('../modules/songs/players')>()).songQueryFromVideo,
+  getYouTubeInfo: async () => ({ title: 'Adele - Hello (Official Music Video)', author: 'AdeleVEVO', duration: 367 }),
   createYouTubePlayer: async (_host: HTMLElement, _id: string, ev: { onEnded?: () => void; onPlayingChange?: (p: boolean) => void }) => {
     fake.events = ev;
     return {
@@ -73,7 +75,13 @@ beforeEach(() => {
   localStorage.clear();
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(JSON.stringify({ id: 1, trackName: 'x', artistName: 'y', albumName: '', duration: 14, instrumental: false, syncedLyrics: LRC }), { status: 200 })),
+    vi.fn(async (url: string) => {
+      const rec = { id: 1, trackName: 'x', artistName: 'y', albumName: '', duration: 14, instrumental: false, syncedLyrics: LRC };
+      if (String(url).includes('/api/search')) {
+        return new Response(JSON.stringify([{ ...rec, id: 7, trackName: 'Hello', artistName: 'Adele', duration: 300 }, { ...rec, id: 8, trackName: 'Hello', artistName: 'Adele', duration: 366 }]), { status: 200 });
+      }
+      return new Response(JSON.stringify(rec), { status: 200 });
+    }),
   );
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -138,6 +146,26 @@ describe('Sing & Learn', () => {
     await settle(100);
     expect(container.querySelector('.sg-results-card')).toBeTruthy();
     expect(container.textContent).toContain('Leaderboards need the online version');
+  });
+
+  it('"Any song": a pasted YouTube link finds the lyrics with the same length', async () => {
+    render('/canciones?tab=any');
+    await settle();
+    const input = container.querySelector<HTMLInputElement>('.sg-any input[type="search"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setter.call(input, 'https://www.youtube.com/watch?v=YQHsXMglC9A');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      container.querySelector('.sg-any form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await settle(100);
+    expect(container.textContent).toContain('Adele - Hello (Official Music Video)');
+    expect(container.textContent).toContain('Lyrics found');
+    expect(container.textContent).toContain('6:06');
+    expect(input.value).toBe('Adele Hello');
+    expect((byText('button', 'Practice this song') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('shows a friendly message for an unknown song', async () => {

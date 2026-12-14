@@ -137,3 +137,85 @@ export async function createYouTubePlayer(host: HTMLElement, videoId: string, ev
     },
   };
 }
+
+export interface YouTubeInfo {
+  title: string;
+  /** Channel name (e.g. "Adele", "Coldplay - Topic"). */
+  author: string;
+  /** Seconds. */
+  duration: number;
+}
+
+/**
+ * Reads a video's title, channel and length with a hidden IFrame player (no API key, no extra host).
+ * Rejects with a friendly message if the video can't be embedded.
+ */
+export async function getYouTubeInfo(videoId: string): Promise<YouTubeInfo> {
+  const YT = await loadYouTubeApi();
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  host.className = 'sg-probe';
+  const mount = document.createElement('div');
+  host.appendChild(mount);
+  document.body.appendChild(host);
+  let p: (YTPlayer & { getVideoData?: () => { title?: string; author?: string }; getDuration?: () => number }) | null = null;
+  try {
+    return await new Promise<YouTubeInfo>((resolve, reject) => {
+      const timeout = window.setTimeout(() => reject(new Error('YouTube did not answer. Check the link and try again.')), 15000);
+      p = new YT.Player(mount, {
+        host: 'https://www.youtube-nocookie.com',
+        videoId,
+        width: '200',
+        height: '120',
+        playerVars: { playsinline: 1, origin: window.location.origin },
+        events: {
+          onReady: () => {
+            let tries = 0;
+            const poll = window.setInterval(() => {
+              const d = p?.getVideoData?.() ?? {};
+              const duration = p?.getDuration?.() ?? 0;
+              if ((d.title && duration > 0) || ++tries > 40) {
+                window.clearInterval(poll);
+                window.clearTimeout(timeout);
+                if (!d.title || !duration) reject(new Error('Could not read this video. Check the link.'));
+                else resolve({ title: d.title, author: d.author ?? '', duration });
+              }
+            }, 250);
+          },
+          onError: (e: { data: number }) => {
+            window.clearTimeout(timeout);
+            reject(new Error(YT_ERRORS[e.data] ?? 'The video could not be played.'));
+          },
+        },
+      });
+    });
+  } finally {
+    try {
+      (p as YTPlayer | null)?.destroy();
+    } catch {
+      /* ignore */
+    }
+    host.remove();
+  }
+}
+
+/**
+ * Turns a YouTube title like "Adele - Hello (Official Music Video) [4K]" + channel into a lyrics search.
+ * Returns the cleaned "artist title" query and the separate parts when they can be told apart.
+ */
+export function songQueryFromVideo(title: string, author: string): { query: string; artist: string; track: string } {
+  const clean = (s: string) =>
+    s
+      .replace(/[([{][^)\]}]*(official|video|audio|lyric|lyrics|letra|visualizer|hd|4k|remaster|live|explicit|clean|mv|m\/v)[^)\]}]*[)\]}]/gi, ' ')
+      .replace(/\b(official (music )?video|official audio|lyric video|lyrics|with lyrics|hd|4k)\b/gi, ' ')
+      .replace(/\s+(ft\.?|feat\.?|featuring)\s.*$/i, '')
+      .replace(/["“”]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const channel = author.replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').replace(/\s*Official$/i, '').trim();
+  const t = clean(title);
+  const m = t.match(/^(.+?)\s+[-–—|]\s+(.+)$/);
+  const artist = m ? m[1]!.trim() : channel;
+  const track = m ? clean(m[2]!) : t;
+  return { query: `${artist} ${track}`.trim(), artist, track };
+}

@@ -42,12 +42,26 @@ export async function loadLines(id: number): Promise<LyricLine[]> {
   return parseLrc(rec.syncedLyrics);
 }
 
-export async function searchLyrics(q: string): Promise<LrclibRecord[]> {
+export async function searchLyrics(q: string, parts?: { artist: string; track: string }): Promise<LrclibRecord[]> {
   const query = q.trim().slice(0, 120);
   if (query.length < 2) return [];
-  const list = await get<LrclibRecord[]>(`${BASE}/search?q=${encodeURIComponent(query)}`);
-  return list.filter((r) => r.syncedLyrics && !r.instrumental).slice(0, 12);
+  const lists = [await get<LrclibRecord[]>(`${BASE}/search?q=${encodeURIComponent(query)}`)];
+  if (parts?.artist && parts.track) {
+    const p = new URLSearchParams({ artist_name: parts.artist.slice(0, 80), track_name: parts.track.slice(0, 100) });
+    lists.push(await get<LrclibRecord[]>(`${BASE}/search?${p}`).catch(() => []));
+  }
+  const seen = new Set<number>();
+  return lists
+    .flat()
+    .filter((r) => r.syncedLyrics && !r.instrumental && !seen.has(r.id) && seen.add(r.id))
+    .slice(0, 20);
 }
+
+/** Lyrics whose length matches the video (±3 s) first, then the closest ones. */
+export function sortByDuration(list: LrclibRecord[], durationS: number): LrclibRecord[] {
+  return [...list].sort((a, b) => Math.abs(a.duration - durationS) - Math.abs(b.duration - durationS));
+}
+export const sameLength = (r: LrclibRecord, durationS: number) => Math.abs(r.duration - durationS) <= 3;
 
 /** Accepts a YouTube URL (watch, youtu.be, shorts, embed, music.youtube) or a bare video id. */
 export function parseYouTubeId(input: string): string | null {
