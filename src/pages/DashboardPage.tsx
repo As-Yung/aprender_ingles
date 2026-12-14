@@ -13,7 +13,7 @@ import '../styles/game-banner.css';
 
 /** Size of the curated song catalogue (kept here so Home doesn't load the songs module). */
 const SONG_COUNT = 107;
-const SCENE_COUNT = 0;
+const SCENE_COUNT = 21;
 
 type Tab = 'overview' | 'lessons' | 'games' | 'review' | 'ai';
 const TABS: { id: Tab; icon: string; label: string }[] = [

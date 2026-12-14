@@ -128,7 +128,7 @@ function ScenePlayer({ scene }: { scene: Scene }) {
       const pending = exercise.gaps.find((x) => !resultsRef.current[x.index]);
       if (pending && p.playing()) {
         const line = exercise.lines[pending.line];
-        if (line && now >= line.end - 0.1) {
+        if (line && now >= line.end + 0.25) {
           p.pause();
           setWaiting(true);
         }
@@ -300,7 +300,7 @@ function ScenePlayer({ scene }: { scene: Scene }) {
         <div>
           <h1>{scene.title}</h1>
           <p className="muted">
-            {scene.show} ({scene.year}) · {scene.kind === 'series' ? '📺 Series' : '🎞️ Movie'} · <SceneGenreChip genre={scene.genre} />
+            {scene.show}{scene.year ? ` (${scene.year})` : ''} · {scene.kind === 'series' ? '📺 Series' : '🎞️ Movie'} · <SceneGenreChip genre={scene.genre} />
             {scene.tech && <span className="sg-chip">🤖 tech</span>}
           </p>
         </div>

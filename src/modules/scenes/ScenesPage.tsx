@@ -180,7 +180,7 @@ function Catalog({ level }: { level: LevelId }) {
                 </div>
                 <strong className="sg-card__title">{s.title}</strong>
                 <span className="sg-card__artist">
-                  {s.kind === 'series' ? '📺' : '🎞️'} {s.show} ({s.year})
+                  {s.kind === 'series' ? '📺' : '🎞️'} {s.show}{s.year ? ` (${s.year})` : ''}
                 </span>
                 <div className="sg-card__meta">
                   <SceneGenreChip genre={s.genre} />
