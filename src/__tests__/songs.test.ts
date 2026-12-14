@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SONGS, songDifficulty } from '../modules/songs/catalog';
 import { GENRES, analyzeLyrics, parseLrc, scoreDifficulty, words, type LyricStats } from '../modules/songs/difficulty';
@@ -35,7 +35,8 @@ describe('Song catalogue', () => {
   });
 
   it('matches the server catalogue (same ids, genres, difficulty and length)', () => {
-    const sql = readFileSync('supabase/migrations/20261214000000_song_practice.sql', 'utf8');
+    const files = readdirSync('supabase/migrations').filter((f) => /_song_/.test(f));
+    const sql = files.map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n');
     const rows = [...sql.matchAll(/^\s+\('([a-z0-9-]+)', '([a-z]+)', (\d+), (\d+)\)/gm)];
     expect(rows).toHaveLength(SONGS.length);
     for (const s of SONGS) {
