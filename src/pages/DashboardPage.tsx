@@ -5,6 +5,7 @@ import type { Level } from '../content/types';
 import { useAuth } from '../core/auth/AuthContext';
 import { useProgress } from '../core/progress/ProgressContext';
 import { isMastered } from '../core/progress/misses';
+import { currentStreak, practisedToday } from '../core/progress/streak';
 import { isDue } from '../core/srs/leitner';
 import { BOSS_GAME, GAMES } from '../modules/arcade/engine';
 import { AiTutorSetup } from '../modules/ai-tutor/AiTutorPage';
@@ -37,6 +38,7 @@ function greeting(): string {
 export default function DashboardPage() {
   const { session } = useAuth();
   const { data } = useProgress();
+  const streak = currentStreak(data.streak);
   const [levels, setLevels] = useState<Level[]>([]);
   useEffect(() => {
     void loadAllLevels().then(setLevels);
@@ -151,8 +153,8 @@ export default function DashboardPage() {
         </div>
         <div className="stats">
           <div className="stat">
-            <strong>🔥 {data.streak.count}</strong>
-            <span>day streak</span>
+            <strong>🔥 {streak}</strong>
+            <span>{streak > 0 && !practisedToday(data.streak) ? 'practise today!' : 'day streak'}</span>
           </div>
           <div className="stat">
             <strong>🧠 {Object.keys(data.srs).length}</strong>

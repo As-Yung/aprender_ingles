@@ -26,6 +26,7 @@ vi.mock('../modules/songs/players', () => ({
 }));
 
 import { AuthProvider } from '../core/auth/AuthContext';
+import { ProgressProvider } from '../core/progress/ProgressContext';
 import { SongPlayer } from '../modules/songs/SongPlayPage';
 import { findSong } from '../modules/songs/catalog';
 
@@ -64,9 +65,11 @@ describe('PvP song side', () => {
     act(() =>
       root.render(
         <AuthProvider>
+          <ProgressProvider>
           <MemoryRouter>
             <SongPlayer song={findSong('adele-someone-like-you')!} duel={{ level: 'a1', seed: 42, run, panel: <div className="test-panel">VS</div> }} />
           </MemoryRouter>
+          </ProgressProvider>
         </AuthProvider>,
       ),
     );

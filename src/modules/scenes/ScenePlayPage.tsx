@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Es } from '../../components/Es';
 import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
+import { useProgress } from '../../core/progress/ProgressContext';
 import type { SongRun } from '../songs/api';
 import { buildExercise, checkAnswer, type Exercise, type Gap } from '../songs/gaps';
 import { createYouTubePlayer, type MusicPlayer } from '../songs/players';
@@ -46,6 +47,7 @@ export default function ScenePlayPage() {
 
 /** Plays one scene. With `duel`, it is one side of a ranked PvP match (level, seed and scoring come from the match). */
 export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding }) {
+  const { recordActivity } = useProgress();
   const soloRun = useSceneRun();
   const run = duel?.run ?? soloRun;
   const [level, setLevelState] = useState<LevelId>(() => duel?.level ?? readSceneLevel());
@@ -164,7 +166,8 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
     setFinal(r);
     setPhase('done');
     setBusy(false);
-  }, [run]);
+    recordActivity();
+  }, [run, recordActivity]);
 
   useEffect(() => {
     if (phase === 'playing' && ended && answeredAll) void finish();
