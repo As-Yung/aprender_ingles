@@ -97,6 +97,7 @@ describe('Sing & Learn', () => {
   it('lists the songs and filters by genre and difficulty', async () => {
     render('/canciones');
     await settle();
+    expect(container.querySelectorAll('a[href*="/pvp?mode=song"]').length).toBeGreaterThanOrEqual(2);
     const explicit = SONGS.filter((s) => s.explicit).length;
     expect(container.querySelectorAll('.sg-card')).toHaveLength(SONGS.length - explicit);
     await click(byText('.sg-filter', 'Rap'));

@@ -236,6 +236,15 @@ export default function DashboardPage() {
                   <small>Real phrases from TV series and movies, from cartoons to hacker thrillers.</small>
                 </span>
               </Link>
+              <Link to="/pvp" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  ⚔️
+                </span>
+                <span>
+                  <strong>Ranked PvP</strong>
+                  <small>Battle another learner on the same song or scene and climb from Bronze to Master.</small>
+                </span>
+              </Link>
               <button type="button" className="action-card" onClick={() => selectTab('review')}>
                 <span className="action-card__icon" aria-hidden="true">
                   🔁
