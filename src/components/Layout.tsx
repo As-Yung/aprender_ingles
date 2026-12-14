@@ -6,6 +6,8 @@ import { SPANISH_HELP_LABEL, setSpanishHelp, useSpanishHelp, type SpanishHelp } 
 import { isMastered } from '../core/progress/misses';
 import { useProgress } from '../core/progress/ProgressContext';
 import { AskAiPanel } from '../modules/ai-tutor/AskAiPanel';
+import { FramedAvatar } from '../modules/rewards/Avatar';
+import { RewardChip, RewardsProvider, useRewards } from '../modules/rewards/RewardsContext';
 import '../styles/game-banner.css';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -18,6 +20,15 @@ interface NavItem {
 }
 
 export function Layout() {
+  return (
+    <RewardsProvider>
+      <LayoutInner />
+    </RewardsProvider>
+  );
+}
+
+function LayoutInner() {
+  const { profile } = useRewards();
   const { service, session } = useAuth();
   const { data } = useProgress();
   const navigate = useNavigate();
@@ -83,6 +94,7 @@ export function Layout() {
           )}
         </nav>
         <div className="topbar__user">
+          <RewardChip />
           {data.streak.count > 0 && (
             <span className="streak-chip" title="Day streak">
               🔥 {data.streak.count}
@@ -91,9 +103,7 @@ export function Layout() {
           <ThemeToggle />
           <details className="menu" ref={menuRef}>
             <summary className="menu__trigger" aria-label="Account menu">
-              <span className="avatar" aria-hidden="true">
-                {username.slice(0, 1).toUpperCase() || '?'}
-              </span>
+              <FramedAvatar name={username} frame={profile?.frame} />
               <span className="menu__name">{username}</span>
               <span aria-hidden="true" className="menu__caret">
                 ▾
@@ -122,6 +132,9 @@ export function Layout() {
                   🛡️ Admin
                 </button>
               )}
+              <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/premios')}>
+                🎁 Rewards
+              </button>
               <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/canciones')}>
                 🎵 Sing &amp; Learn
               </button>

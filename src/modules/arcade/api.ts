@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import type { LevelId } from '../../content/types';
 import { useAuth } from '../../core/auth/AuthContext';
 import type { SupabaseAuthService } from '../../core/auth/supabaseAuthService';
+import { refreshRewards } from '../rewards/events';
 
 /**
  * Server side of the arcade (supabase/migrations/20261104000000_arcade_leaderboards.sql):
@@ -135,6 +136,7 @@ export function useServerRun() {
     if (!client || !r) return r;
     try {
       run.current = await runFinish(client, r.id);
+      refreshRewards();
     } catch {
       /* ignore */
     }

@@ -23,6 +23,7 @@ const SongsPage = lazy(() => import('./modules/songs/SongsPage'));
 const SongPlayPage = lazy(() => import('./modules/songs/SongPlayPage'));
 const ScenesPage = lazy(() => import('./modules/scenes/ScenesPage'));
 const ScenePlayPage = lazy(() => import('./modules/scenes/ScenePlayPage'));
+const RewardsPage = lazy(() => import('./modules/rewards/RewardsPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -66,6 +67,7 @@ export function App() {
                 <Route path="canciones/:songId" element={<SongPlayPage />} />
                 <Route path="escenas" element={<ScenesPage />} />
                 <Route path="escenas/:sceneId" element={<ScenePlayPage />} />
+                <Route path="premios" element={<RewardsPage />} />
                 <Route
                   path="admin"
                   element={

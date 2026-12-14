@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import type { LevelId } from '../../content/types';
 import { useOnlineClient } from '../arcade/api';
 import type { Genre } from './difficulty';
+import { refreshRewards } from '../rewards/events';
 
 /**
  * Server side of song practice (supabase/migrations/20261214000000_song_practice.sql):
@@ -130,6 +131,7 @@ export function useSongRun(kind: 'song' | 'scene' = 'song') {
     if (!client || !r) return r;
     try {
       run.current = await rpc<SongRun>(client, `${kind}_run_finish`, { p_run: r.id });
+      refreshRewards();
     } catch {
       /* ignore */
     }
