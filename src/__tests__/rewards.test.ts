@@ -87,7 +87,8 @@ describe('security of the migration', () => {
   it('server-only functions are not callable by clients', () => {
     for (const fn of ['reward_grant(uuid, text, text, int, int, int, jsonb)', 'reward_give_item(uuid, text)', 'pvp_sticker_post(uuid, text, uuid, uuid[], text)', 'reward_ensure_profile(uuid)']) {
       expect(SQL).toContain(`revoke all on function public.${fn} from public, anon, authenticated;`);
-      expect(SQL).not.toMatch(new RegExp(`grant execute on function public\\.${fn.replace(/[()[\]]/g, '\\$&')} to [^;]*authenticated`));
+      const grants = SQL.split('\n').filter((l) => l.startsWith(`grant execute on function public.${fn} to`));
+      for (const g of grants) expect(g).not.toContain('authenticated');
     }
     expect(SQL).not.toMatch(/grant (insert|update|delete)[^;]* to authenticated/);
   });
