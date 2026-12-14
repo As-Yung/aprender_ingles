@@ -15,6 +15,7 @@ import { SCENE_RULES } from './gaps';
 import { readSceneLevel, writeSceneLevel } from './prefs';
 import { SceneLeaderboard } from './SceneLeaderboard';
 import { SceneBars, SceneGenreChip, SceneTierBadge, sceneReasons } from './SceneView';
+import type { DuelBinding } from '../pvp/binding';
 import './scenes.css';
 
 /** Seconds the "⏪" button goes back: a spoken line lasts ~2–4 s, so 5 s replays it with a lead-in. */
@@ -44,10 +45,12 @@ export default function ScenePlayPage() {
   return <ScenePlayer key={scene.id} scene={scene} />;
 }
 
-function ScenePlayer({ scene }: { scene: Scene }) {
+/** Plays one scene. With `duel`, it is one side of a ranked PvP match (level, seed and scoring come from the match). */
+export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding }) {
   const { recordActivity } = useProgress();
-  const run = useSceneRun();
-  const [level, setLevelState] = useState<LevelId>(readSceneLevel);
+  const soloRun = useSceneRun();
+  const run = duel?.run ?? soloRun;
+  const [level, setLevelState] = useState<LevelId>(() => duel?.level ?? readSceneLevel());
   const [phase, setPhase] = useState<Phase>('setup');
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [results, setResults] = useState<Record<number, Result>>({});
@@ -198,7 +201,7 @@ function ScenePlayer({ scene }: { scene: Scene }) {
     setFlash(null);
     setTyped('');
     // The excerpt end works as an "end marker" so the last line ends with the scene.
-    const ex = buildExercise([...scene.lines, { t: scene.end, text: '' }], level, Math.floor(Math.random() * 2 ** 31), SCENE_RULES);
+    const ex = buildExercise([...scene.lines, { t: scene.end, text: '' }], level, duel?.seed ?? Math.floor(Math.random() * 2 ** 31), SCENE_RULES);
     setExercise(ex);
     setPhase('playing');
     if (ex.gaps.length) void run.start(scene.id, level, ex.gaps.length);
@@ -309,6 +312,7 @@ function ScenePlayer({ scene }: { scene: Scene }) {
         </div>
         <SceneTierBadge d={difficulty} />
       </header>
+      {duel?.panel}
 
       <div className="sg-play__grid">
         <div className="sg-stage">
@@ -349,14 +353,16 @@ function ScenePlayer({ scene }: { scene: Scene }) {
                 {g.emoji} {g.label}: <Es text={g.es} /> · Good from <b>{difficulty.level.toUpperCase()}</b>
               </p>
 
-              <h2 className="section-title">Your level</h2>
-              <div className="sg-levels sg-levels--small" role="radiogroup" aria-label="Level">
-                {LEVELS.map((l) => (
-                  <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
-                    <b>{l.name}</b>
-                  </button>
-                ))}
-              </div>
+              <h2 className="section-title">{duel ? `Match level: ${level.toUpperCase()}` : 'Your level'}</h2>
+              {!duel && (
+                <div className="sg-levels sg-levels--small" role="radiogroup" aria-label="Level">
+                  {LEVELS.map((l) => (
+                    <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
+                      <b>{l.name}</b>
+                    </button>
+                  ))}
+                </div>
+              )}
               <p className="muted small">
                 {rule.mode === 'choice' ? 'Pick the missing word from 4 options.' : rule.hint ? 'Type the missing word (first letter shown).' : 'Type the missing word.'} Up to{' '}
                 {rule.maxGaps} gaps. The scene pauses at each gap until you answer. You can repeat any line as many times as you need.
@@ -371,7 +377,7 @@ function ScenePlayer({ scene }: { scene: Scene }) {
                 </button>
               </div>
               <button type="button" className="btn btn--block sg-start" onClick={start}>
-                ▶ Start the exercise
+                {duel ? '⚔️ Start the battle' : '▶ Start the exercise'}
               </button>
             </div>
           )}
@@ -464,7 +470,7 @@ function ScenePlayer({ scene }: { scene: Scene }) {
         )}
       </div>
 
-      {phase === 'done' && exercise && (
+      {phase === 'done' && exercise && !duel && (
         <Results
           scene={scene}
           exercise={exercise}

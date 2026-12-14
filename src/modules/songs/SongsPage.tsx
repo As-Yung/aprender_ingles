@@ -40,6 +40,12 @@ export default function SongsPage() {
           block
           text="Escucha una canción real y completa las palabras que faltan mientras suena. Cada canción tiene una dificultad según su velocidad, vocabulario, jerga y estilo (no es lo mismo una balada lenta que un rock o un rap)."
         />
+        <p className="sg-row">
+          <Link to="/pvp?mode=song" className="btn btn--small">
+            ⚔️ Ranked battles (PvP)
+          </Link>
+          <span className="muted small">Same song, same gaps, real rival. Climb from Bronze to Master.</span>
+        </p>
         <div className="sg-levels" role="radiogroup" aria-label="Your English level">
           {LEVELS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
