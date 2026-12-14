@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import type { SupabaseAuthService } from '../auth/supabaseAuthService';
 import { review as srsReview, type SrsCard } from '../srs/leitner';
 import { applyAnswer } from './misses';
+import { bumpStreak, currentStreak, previousDay } from './streak';
 import { LocalProgressRepository, SupabaseProgressRepository } from './repositories';
 import { emptyProgress, type ProgressData, type ProgressRepository } from './types';
 
@@ -13,19 +14,18 @@ interface ProgressState {
   getCard: (wordKey: string) => SrsCard | undefined;
   /** Registra un acierto/fallo solo en la lista de palabras falladas (sin tocar la repetición espaciada). */
   recordAnswer: (wordKey: string, correct: boolean) => void;
+  /** Counts any finished activity (songs, scenes, games…) towards the day streak. */
+  recordActivity: () => void;
+  /** A streak freeze covered the missed days: the streak continues as if yesterday was active. */
+  keepStreak: () => void;
 }
 
 const ProgressContext = createContext<ProgressState | null>(null);
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function bumpStreak(data: ProgressData): ProgressData['streak'] {
-  const t = today();
-  if (data.streak.lastDay === t) return data.streak;
-  const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  return { lastDay: t, count: data.streak.lastDay === y ? data.streak.count + 1 : 1 };
+/** Applies today's activity to the streak (local time zone). */
+function withActivity(d: ProgressData): ProgressData {
+  const streak = bumpStreak(d.streak);
+  return streak === d.streak ? d : { ...d, streak };
 }
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
@@ -34,8 +34,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const repoRef = useRef<ProgressRepository | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const userId = session?.aal === 'aal2' ? session.user.id : null;
+  // Changes made before the saved progress arrives are queued and replayed on top of it,
+  // so an early answer can't overwrite (and wipe) the stored streak and progress.
+  const loadedRef = useRef(false);
+  const pendingRef = useRef<((d: ProgressData) => ProgressData)[]>([]);
 
   useEffect(() => {
+    loadedRef.current = false;
+    pendingRef.current = [];
     if (!service || !userId) {
       setData(emptyProgress());
       return;
@@ -46,7 +52,18 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         : new LocalProgressRepository();
     repoRef.current = repo;
     let cancelled = false;
-    void repo.load(userId).then((d) => !cancelled && setData(d));
+    void repo
+      .load(userId)
+      .catch(() => emptyProgress())
+      .then((loaded) => {
+        if (cancelled) return;
+        const queued = pendingRef.current;
+        pendingRef.current = [];
+        loadedRef.current = true;
+        const next = queued.reduce((d, fn) => fn(d), loaded);
+        setData(next);
+        if (queued.length) void repo.save(userId, next).catch(() => undefined);
+      });
     return () => {
       cancelled = true;
     };
@@ -64,9 +81,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     (fn: (d: ProgressData) => ProgressData) => {
+      if (!loadedRef.current) {
+        pendingRef.current.push(fn);
+        setData((prev) => fn(prev));
+        return;
+      }
       setData((prev) => {
         const next = fn(prev);
-        persist(next);
+        if (next !== prev) persist(next);
         return next;
       });
     },
@@ -80,12 +102,16 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const best = Math.max(prevSection?.score ?? 0, score ?? 0);
         return {
           ...d,
-          streak: bumpStreak(d),
+          streak: bumpStreak(d.streak),
           topics: {
             ...d.topics,
             [topicKey]: {
               ...d.topics[topicKey],
-              [section]: { completed: true, score: score === undefined ? prevSection?.score : best, updatedAt: Date.now() },
+              [section]: {
+                completed: true,
+                score: score === undefined ? prevSection?.score : best,
+                updatedAt: Date.now(),
+              },
             },
           },
         };
@@ -97,7 +123,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     (wordKey: string, correct: boolean) =>
       update((d) => ({
         ...d,
-        streak: bumpStreak(d),
+        streak: bumpStreak(d.streak),
         srs: { ...d.srs, [wordKey]: srsReview(d.srs[wordKey], correct) },
         misses: applyAnswer(d.misses, wordKey, correct),
       })),
@@ -108,16 +134,26 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     (wordKey: string, correct: boolean) =>
       update((d) => {
         const misses = applyAnswer(d.misses, wordKey, correct);
-        return misses === d.misses ? d : { ...d, misses };
+        return withActivity(misses === d.misses ? d : { ...d, misses });
       }),
+    [update],
+  );
+
+  const recordActivity = useCallback(() => update(withActivity), [update]);
+
+  const keepStreak = useCallback(
+    () =>
+      update((d) =>
+        d.streak.count > 0 && currentStreak(d.streak) === 0 ? { ...d, streak: { ...d.streak, lastDay: previousDay() } } : d,
+      ),
     [update],
   );
 
   const getCard = useCallback((wordKey: string) => data.srs[wordKey], [data]);
 
   const value = useMemo(
-    () => ({ data, markSection, reviewWord, getCard, recordAnswer }),
-    [data, markSection, reviewWord, getCard, recordAnswer],
+    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity, keepStreak }),
+    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity, keepStreak],
   );
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

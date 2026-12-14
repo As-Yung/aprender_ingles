@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useOnlineClient } from '../arcade/api';
-import { rewardActivity, rewardPull, type RewardEvent, type RewardProfile } from './api';
+import { useProgress } from '../../core/progress/ProgressContext';
+import { missedDays } from '../../core/progress/streak';
+import { rewardActivity, rewardPull, spendStreakFreeze, type RewardEvent, type RewardProfile } from './api';
 import { describeEvent } from './describe';
 import { ACTIVITY_EVENT, REFRESH_EVENT, type ActivityDetail } from './events';
 import { Sticker } from './Sticker';
@@ -82,6 +84,27 @@ export function RewardsProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onRefresh);
     };
   }, [client, pull]);
+
+  // Streak freezes: if the day streak broke by 1–2 days and there are enough freezes, use them.
+  const { data, keepStreak } = useProgress();
+  const missed = missedDays(data.streak).join(',');
+  const freezes = profile?.freezes ?? 0;
+  const freezing = useRef('');
+  useEffect(() => {
+    if (!client || !missed || freezing.current === missed) return;
+    const days = missed.split(',');
+    if (days.length > freezes) return;
+    freezing.current = missed;
+    void (async () => {
+      try {
+        for (const day of days) if (!(await spendStreakFreeze(client, day))) return;
+        keepStreak();
+        await pull();
+      } catch {
+        freezing.current = '';
+      }
+    })();
+  }, [client, missed, freezes, keepStreak, pull]);
 
   // Toasts disappear one by one.
   useEffect(() => {
