@@ -93,8 +93,8 @@ function score(word: string, prefer: LevelRule['prefer']): number {
   return (basic ? 0.6 : 2.5) + (slang ? 1 : 0) + Math.min(w.length, 9) / 9;
 }
 
-export function buildExercise(lyrics: LyricLine[], level: LevelId, seed: number): Exercise {
-  const rule = LEVEL_RULES[level];
+export function buildExercise(lyrics: LyricLine[], level: LevelId, seed: number, rules: Record<LevelId, LevelRule> = LEVEL_RULES): Exercise {
+  const rule = rules[level];
   const rand = rng(seed);
   const lines: ExerciseLine[] = [];
   for (let i = 0; i < lyrics.length; i++) {
