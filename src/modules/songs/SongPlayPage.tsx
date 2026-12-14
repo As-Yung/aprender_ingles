@@ -17,6 +17,11 @@ import { createSpotifyPlayer, disconnectSpotify, findTrack, spotifyConfigured, s
 import './songs.css';
 
 type Phase = 'setup' | 'playing' | 'done';
+/**
+ * Seconds the "⏪" button goes back. A sung line lasts ~3–4 s in most songs (and less in rap),
+ * so 5 s replays the whole line plus a short lead-in, which helps the ear "lock in" before the word.
+ */
+export const REWIND_SECONDS = 5;
 type Source = 'youtube' | 'spotify';
 interface Result {
   typed: string;
@@ -90,6 +95,7 @@ function SongPlayer({ song }: { song: Song }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef(results);
   resultsRef.current = results;
+  const rewindRef = useRef<() => void>(() => undefined);
   const delayRef = useRef(delay);
   delayRef.current = delay;
 
@@ -183,6 +189,19 @@ function SongPlayer({ song }: { song: Song }) {
     const el = box?.querySelector<HTMLElement>(`[data-line="${current}"]`);
     if (box && el) box.scrollTo?.({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' });
   }, [current]);
+
+  // ← key = go back a few seconds (except while typing in a text box).
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== 'ArrowLeft' || e.altKey || e.ctrlKey || e.metaKey || t?.closest('input, textarea, select')) return;
+      e.preventDefault();
+      rewindRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase]);
 
   useEffect(() => {
     if (waiting) inputRef.current?.focus();
@@ -281,6 +300,18 @@ function SongPlayer({ song }: { song: Song }) {
     player.current.play();
   };
 
+  /** Go back a few seconds and play again (a sung line lasts ~3–4 s, so 5 s replays it with a lead-in). */
+  const rewind = () => {
+    const p = player.current;
+    if (!p) return;
+    setWaiting(false);
+    setEnded(false);
+    p.seek(Math.max(0, p.time() - REWIND_SECONDS));
+    p.play();
+  };
+
+  rewindRef.current = rewind;
+
   const togglePlay = () => {
     const p = player.current;
     if (!p) return;
@@ -355,6 +386,9 @@ function SongPlayer({ song }: { song: Song }) {
               </button>
               <button type="button" className="btn btn--small btn--ghost" onClick={replayLine} title="Listen to the line again">
                 ⟲ Repeat line
+              </button>
+              <button type="button" className="btn btn--small btn--ghost" onClick={rewind} title={`Go back ${REWIND_SECONDS} seconds (key: ←)`}>
+                ⏪ {REWIND_SECONDS} s
               </button>
               <span className="sg-sync" title="If the lyrics appear too early or too late, move them">
                 Lyrics sync
@@ -528,6 +562,9 @@ function SongPlayer({ song }: { song: Song }) {
                   </form>
                 )}
                 <div className="sg-row">
+                  <button type="button" className="btn btn--small btn--ghost" onClick={rewind}>
+                    ⏪ Listen again ({REWIND_SECONDS} s)
+                  </button>
                   <button type="button" className="link-btn" onClick={() => answer(activeGap, '')}>
                     Skip this gap
                   </button>

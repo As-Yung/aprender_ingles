@@ -116,6 +116,15 @@ describe('Sing & Learn', () => {
     expect(fake.pauses).toBeGreaterThan(0);
     expect(container.querySelector('.sg-answer.is-waiting')).toBeTruthy();
 
+    // ⏪ goes back a few seconds and plays again.
+    const before = fake.plays;
+    fake.time = 12;
+    await click(byText('button', 'Listen again'));
+    expect(fake.time).toBe(7);
+    expect(fake.plays).toBe(before + 1);
+    fake.time = 13.9;
+    await settle(250);
+
     // Answer every gap with the first option (A1 = multiple choice).
     for (let i = 0; i < 20 && container.querySelector('.sg-options'); i++) {
       await click(container.querySelector('.sg-options button'));

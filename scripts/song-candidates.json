@@ -1,0 +1,452 @@
+[
+ {
+  "artist": "Adele",
+  "title": "Hello",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Stay With Me",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "When I Was Your Man",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Thinking Out Loud",
+  "genre": "ballad"
+ },
+ {
+  "artist": "James Arthur",
+  "title": "Say You Won't Let Go",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Christina Perri",
+  "title": "A Thousand Years",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Elton John",
+  "title": "Your Song",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Shallow",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "My Heart Will Go On",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "Another Love",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Calum Scott",
+  "title": "Dancing On My Own",
+  "genre": "ballad"
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "when the party's over",
+  "genre": "ballad",
+  "clarity": 0.45
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "I'm Yours",
+  "genre": "folk"
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Photograph",
+  "genre": "folk"
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "I Will Wait",
+  "genre": "folk"
+ },
+ {
+  "artist": "Of Monsters and Men",
+  "title": "Little Talks",
+  "genre": "folk"
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "The Sound of Silence",
+  "genre": "folk"
+ },
+ {
+  "artist": "Jack Johnson",
+  "title": "Banana Pancakes",
+  "genre": "folk"
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Budapest",
+  "genre": "folk"
+ },
+ {
+  "artist": "Tracy Chapman",
+  "title": "Fast Car",
+  "genre": "folk"
+ },
+ {
+  "artist": "Jonathan Coulton",
+  "title": "Code Monkey",
+  "genre": "folk",
+  "tech": true
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "Levitating",
+  "genre": "pop"
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Shake It Off",
+  "genre": "pop"
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Blinding Lights",
+  "genre": "pop"
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "As It Was",
+  "genre": "pop"
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Sugar",
+  "genre": "pop"
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "bad guy",
+  "genre": "pop",
+  "clarity": 0.45
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Billie Jean",
+  "genre": "pop"
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "Just the Way You Are",
+  "genre": "pop"
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "Love Yourself",
+  "genre": "pop"
+ },
+ {
+  "artist": "Sia",
+  "title": "Chandelier",
+  "genre": "pop",
+  "clarity": 0.4
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Bad Romance",
+  "genre": "pop"
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "drivers license",
+  "genre": "pop"
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "One More Time",
+  "genre": "electronic",
+  "clarity": 0.7
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "Summer",
+  "genre": "electronic"
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Closer",
+  "genre": "electronic"
+ },
+ {
+  "artist": "Kraftwerk",
+  "title": "The Robots",
+  "genre": "electronic",
+  "tech": true,
+  "clarity": 0.7
+ },
+ {
+  "artist": "Zedd",
+  "title": "Clarity",
+  "genre": "electronic"
+ },
+ {
+  "artist": "Marshmello",
+  "title": "Happier",
+  "genre": "electronic"
+ },
+ {
+  "artist": "Owl City",
+  "title": "Fireflies",
+  "genre": "electronic"
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Titanium",
+  "genre": "electronic"
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Robot Rock",
+  "genre": "electronic",
+  "tech": true,
+  "clarity": 0.8
+ },
+ {
+  "artist": "Muse",
+  "title": "Algorithm",
+  "genre": "rock",
+  "tech": true
+ },
+ {
+  "artist": "Nirvana",
+  "title": "Smells Like Teen Spirit",
+  "genre": "rock",
+  "clarity": 0.8
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "Livin' On A Prayer",
+  "genre": "rock"
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "Sweet Child O' Mine",
+  "genre": "rock"
+ },
+ {
+  "artist": "Oasis",
+  "title": "Wonderwall",
+  "genre": "rock"
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "Do I Wanna Know?",
+  "genre": "rock"
+ },
+ {
+  "artist": "Green Day",
+  "title": "Boulevard of Broken Dreams",
+  "genre": "rock"
+ },
+ {
+  "artist": "The White Stripes",
+  "title": "Seven Nation Army",
+  "genre": "rock"
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Highway to Hell",
+  "genre": "rock",
+  "clarity": 0.6
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "Everlong",
+  "genre": "rock"
+ },
+ {
+  "artist": "Muse",
+  "title": "Uprising",
+  "genre": "rock"
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Can't Stop",
+  "genre": "rock"
+ },
+ {
+  "artist": "Radiohead",
+  "title": "Karma Police",
+  "genre": "rock"
+ },
+ {
+  "artist": "Queen",
+  "title": "Another One Bites the Dust",
+  "genre": "rock"
+ },
+ {
+  "artist": "Survivor",
+  "title": "Eye of the Tiger",
+  "genre": "rock"
+ },
+ {
+  "artist": "Journey",
+  "title": "Don't Stop Believin'",
+  "genre": "rock"
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "24K Magic",
+  "genre": "funk"
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "Superstition",
+  "genre": "funk"
+ },
+ {
+  "artist": "Earth, Wind & Fire",
+  "title": "September",
+  "genre": "funk"
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Rehab",
+  "genre": "funk"
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "CAN'T STOP THE FEELING!",
+  "genre": "funk"
+ },
+ {
+  "artist": "Bill Withers",
+  "title": "Ain't No Sunshine",
+  "genre": "funk"
+ },
+ {
+  "artist": "OutKast",
+  "title": "Hey Ya!",
+  "genre": "hiphop"
+ },
+ {
+  "artist": "The Black Eyed Peas",
+  "title": "I Gotta Feeling",
+  "genre": "hiphop"
+ },
+ {
+  "artist": "Drake",
+  "title": "Hotline Bling",
+  "genre": "hiphop"
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Sunflower",
+  "genre": "hiphop"
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "Feel Good Inc.",
+  "genre": "hiphop"
+ },
+ {
+  "artist": "Kanye West",
+  "title": "Stronger",
+  "genre": "hiphop",
+  "explicit": true
+ },
+ {
+  "artist": "Fugees",
+  "title": "Killing Me Softly With His Song",
+  "genre": "hiphop"
+ },
+ {
+  "artist": "Lil Nas X",
+  "title": "Old Town Road",
+  "genre": "hiphop"
+ },
+ {
+  "artist": "Will Smith",
+  "title": "Men In Black",
+  "genre": "hiphop"
+ },
+ {
+  "artist": "Eminem",
+  "title": "Without Me",
+  "genre": "rap",
+  "explicit": true
+ },
+ {
+  "artist": "Eminem",
+  "title": "Mockingbird",
+  "genre": "rap",
+  "explicit": true
+ },
+ {
+  "artist": "Will Smith",
+  "title": "Gettin' Jiggy Wit It",
+  "genre": "rap"
+ },
+ {
+  "artist": "MC Hammer",
+  "title": "U Can't Touch This",
+  "genre": "rap"
+ },
+ {
+  "artist": "Vanilla Ice",
+  "title": "Ice Ice Baby",
+  "genre": "rap"
+ },
+ {
+  "artist": "The Sugarhill Gang",
+  "title": "Rapper's Delight",
+  "genre": "rap"
+ },
+ {
+  "artist": "Run-DMC",
+  "title": "It's Tricky",
+  "genre": "rap"
+ },
+ {
+  "artist": "NF",
+  "title": "Let You Down",
+  "genre": "rap"
+ },
+ {
+  "artist": "Eminem",
+  "title": "The Real Slim Shady",
+  "genre": "rap",
+  "explicit": true
+ },
+ {
+  "artist": "Eminem",
+  "title": "Godzilla",
+  "genre": "rap",
+  "explicit": true
+ },
+ {
+  "artist": "Weird Al Yankovic",
+  "title": "White & Nerdy",
+  "genre": "rap",
+  "tech": true
+ },
+ {
+  "artist": "Busta Rhymes",
+  "title": "Look At Me Now",
+  "genre": "rap",
+  "explicit": true
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "Alright",
+  "genre": "rap",
+  "explicit": true
+ }
+]
