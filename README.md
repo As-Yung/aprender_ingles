@@ -21,7 +21,7 @@ Se publica como página estática en **GitHub Pages** y se puede probar al insta
 | 🎧 **Dictado** | Escucha y escribe; evaluación tolerante por similitud. |
 | ✅ **Autoevaluación** | Cuestionario con explicación de cada respuesta. |
 
-Además: progreso por tema, racha diaria 🔥, palabras pendientes de repaso, modo oscuro y diseño adaptable a móvil.
+Además: 🎵 **Sing & Learn** (completa la letra de canciones reales mientras suenan, con YouTube o Spotify Premium; cada canción tiene una dificultad según velocidad, vocabulario, jerga y estilo, y hay ranking por género y nivel), progreso por tema, racha diaria 🔥, palabras pendientes de repaso, modo oscuro y diseño adaptable a móvil.
 
 **Contenido actual:** 12 temas (2 por nivel) — ampliable añadiendo objetos de datos, sin tocar la interfaz.
 

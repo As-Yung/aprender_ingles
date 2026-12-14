@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { syncAiOwner } from '../ai/store';
+import { syncSpotifyOwner } from '../../modules/songs/spotify';
 import { getAuthService, type AuthService, type Session } from './index';
 
 interface AuthState {
@@ -58,7 +59,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // La conexión con la IA (clave en memoria) muere al cerrar sesión o cambiar de usuario.
   const userId = session?.user.id ?? null;
   useEffect(() => {
-    if (!loading) syncAiOwner(userId);
+    if (!loading) {
+      syncAiOwner(userId);
+      syncSpotifyOwner(userId);
+    }
   }, [userId, loading]);
 
   // Cierre automático por inactividad

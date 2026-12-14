@@ -11,6 +11,9 @@ import { AiTutorSetup } from '../modules/ai-tutor/AiTutorPage';
 import { MODULES } from '../modules/registry';
 import '../styles/game-banner.css';
 
+/** Size of the curated song catalogue (kept here so Home doesn't load the songs module). */
+const SONG_COUNT = 39;
+
 type Tab = 'overview' | 'lessons' | 'games' | 'review' | 'ai';
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'overview', icon: '✨', label: 'Overview' },
@@ -212,6 +215,15 @@ export default function DashboardPage() {
                   <small>{totalGames} games with leaderboards, solo or in duels.</small>
                 </span>
               </button>
+              <Link to="/canciones" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🎵
+                </span>
+                <span>
+                  <strong>Sing &amp; Learn</strong>
+                  <small>Fill the missing words in real songs, from slow ballads to fast rap.</small>
+                </span>
+              </Link>
               <button type="button" className="action-card" onClick={() => selectTab('review')}>
                 <span className="action-card__icon" aria-hidden="true">
                   🔁
@@ -261,6 +273,15 @@ export default function DashboardPage() {
         {tab === 'games' && (
           <>
             <div className="quick-grid">
+              <Link to="/canciones" className="game-banner game-banner--songs">
+                <span className="game-banner__emoji" aria-hidden="true">
+                  🎵
+                </span>
+                <span>
+                  <strong>Sing &amp; Learn · {SONG_COUNT} songs</strong>
+                  <small>Fill the missing words while the song plays. Ballads, pop, rock, hip hop and rap, rated by difficulty, with leaderboards by genre.</small>
+                </span>
+              </Link>
               <Link to="/arcade" className="game-banner game-banner--arcade">
                 <span className="game-banner__emoji" aria-hidden="true">
                   🕹️

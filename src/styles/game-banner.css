@@ -82,3 +82,14 @@
 .game-banner--arcade strong {
   color: #fde68a;
 }
+/* Sing & Learn (songs). */
+.game-banner--songs {
+  border-color: #be185d;
+  background: linear-gradient(120deg, #2a0a1f, #6b1240 60%, #1e1b4b);
+}
+.game-banner--songs strong {
+  color: #fbcfe8;
+}
+.game-banner--songs small {
+  color: #fce7f3;
+}

@@ -58,6 +58,25 @@ El build lee las variables `VITE_*`, así que este paso es necesario después de
 3. Ve a **Administración** para crear usuarios. Cada uno recibe una contraseña temporal (se muestra una sola vez),
    deberá configurar su 2FA y cambiar la contraseña en su primer acceso.
 
+## 8. (Opcional) Canciones con Spotify Premium
+El modo 🎵 **Sing & Learn** funciona con YouTube sin configurar nada. Para poder usar también Spotify:
+
+1. Entra en <https://developer.spotify.com/dashboard> con tu cuenta de Spotify **Premium** y pulsa **Create app**.
+2. Rellena: nombre `Tech Talk English`, una descripción cualquiera y en **Redirect URIs** pega exactamente
+   `https://as-yung.github.io/aprender_ingles/` (con la barra final). En “Which API/SDKs” marca **Web API** y **Web Playback SDK**. Guarda.
+3. Copia el **Client ID** (32 letras y números). Es público: **no** necesitas el *Client secret* y nunca debe ir al repo.
+4. En GitHub: *Settings → Secrets and variables → Actions → pestaña Variables → New repository variable*:
+   nombre `VITE_SPOTIFY_CLIENT_ID`, valor = el Client ID.
+5. Vuelve a publicar la web (paso 6).
+6. Spotify (desde 2026) deja las apps nuevas en “modo desarrollo”: **máximo 5 personas** y todas con Premium.
+   Añade a cada persona en la app de Spotify → **User Management** (nombre + email de su cuenta Spotify).
+
+Para probar en local añade también `http://127.0.0.1:5173/` como Redirect URI (Spotify no acepta `localhost`).
+
+## 9. Activar los rankings de canciones
+Ejecuta otra vez *Actions → “Configurar backend Supabase” → Run workflow* para aplicar la migración
+`20261214000000_song_practice.sql` (catálogo de canciones, partidas y ranking por género y nivel).
+
 ## Recuperación del administrador
 Si pierdes el teléfono o la contraseña: actualiza el secret `ADMIN_INITIAL_PASSWORD` y ejecuta
 *“Configurar backend Supabase”* marcando **admin_recovery**. Se restablece la contraseña (con cambio obligatorio)
