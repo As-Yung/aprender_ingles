@@ -8,7 +8,8 @@ import { SONGS, fitsLevel, songDifficulty } from './catalog';
 import { GENRES, TIERS, type Genre, type Tier } from './difficulty';
 import { DifficultyBars, GenreChip, TierBadge, reasons } from './DifficultyView';
 import { LEVEL_RULES } from './gaps';
-import { parseYouTubeId, searchLyrics, type LrclibRecord } from './lrclib';
+import { parseYouTubeId, sameLength, searchLyrics, sortByDuration, type LrclibRecord } from './lrclib';
+import { getYouTubeInfo, songQueryFromVideo, type YouTubeInfo } from './players';
 import { readShowExplicit, readSongLevel, writeShowExplicit, writeSongLevel } from './prefs';
 import { SongLeaderboard } from './SongLeaderboard';
 import './songs.css';
@@ -212,78 +213,155 @@ function Catalog({ level }: { level: LevelId }) {
   );
 }
 
-/** Practice with any song that has synced lyrics on LRCLIB + a YouTube link (practice only, not ranked). */
+/**
+ * Practice with any song (practice only, not ranked). The learner can paste a YouTube link
+ * (we read its title and length and find lyrics of the same length) or type the song name.
+ */
 function AnySong() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [results, setResults] = useState<LrclibRecord[] | null>(null);
   const [picked, setPicked] = useState<LrclibRecord | null>(null);
+  const [video, setVideo] = useState<(YouTubeInfo & { id: string }) | null>(null);
   const [yt, setYt] = useState('');
   const [genre, setGenre] = useState<Genre>('pop');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const ytId = parseYouTubeId(yt);
+  const [busy, setBusy] = useState('');
+  const ytId = video?.id ?? parseYouTubeId(yt);
 
-  const search = async () => {
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+  const run = async () => {
     setError('');
-    setBusy(true);
+    setPicked(null);
+    setResults(null);
+    const link = parseYouTubeId(q);
     try {
-      setResults(await searchLyrics(q));
+      let current = video;
+      let parts: { artist: string; track: string } | undefined;
+      let query = q;
+      if (link) {
+        // A song from our catalogue? Open it directly (it counts for the leaderboard).
+        const known = SONGS.find((s) => s.youtubeId === link);
+        if (known) {
+          navigate(`/canciones/${known.id}`);
+          return;
+        }
+        setBusy('Reading the video…');
+        const info = await getYouTubeInfo(link);
+        current = { ...info, id: link };
+        setVideo(current);
+        const sq = songQueryFromVideo(info.title, info.author);
+        parts = { artist: sq.artist, track: sq.track };
+        query = sq.query;
+        setQ(sq.query);
+      }
+      setBusy('Searching lyrics…');
+      let list = await searchLyrics(query, parts);
+      if (current) {
+        list = sortByDuration(list, current.duration);
+        const match = list[0];
+        if (match && sameLength(match, current.duration)) setPicked(match);
+      }
+      setResults(list);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Search failed.');
     } finally {
-      setBusy(false);
+      setBusy('');
     }
   };
 
-  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const clearVideo = () => {
+    setVideo(null);
+    setPicked(null);
+    setResults(null);
+  };
 
   return (
     <section className="card sg-any">
       <h2 className="section-title">🔎 Practice with any song</h2>
       <p className="muted">
-        Search the free LRCLIB lyrics library, then paste the YouTube link of the same version. We measure its difficulty automatically. These songs are
-        for practice only (they don't count for the leaderboard).
+        <b>Paste a YouTube link</b> (or type the song name and artist). We find the synced lyrics that match the video and measure the difficulty. These
+        songs are for practice only (they don't count for the leaderboard).
       </p>
-      <Es block text="Busca la canción, elige la letra y pega el enlace de YouTube de esa misma versión. Elige un video cuya duración sea igual a la de la letra para que vaya sincronizado." />
+      <Es
+        block
+        text="Pega el enlace de YouTube de la canción (o escribe el nombre y el artista). Buscamos la letra sincronizada que dure lo mismo que el video. Funciona mejor con el video oficial o el 'Official Audio'."
+      />
       <form
         className="sg-row"
         onSubmit={(e) => {
           e.preventDefault();
-          void search();
+          void run();
         }}
       >
-        <input className="input sg-search" type="search" placeholder="Song title and artist" value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} aria-label="Song title and artist" />
-        <button className="btn" type="submit" disabled={busy || q.trim().length < 2}>
-          {busy ? 'Searching…' : 'Search lyrics'}
+        <input
+          className="input sg-search"
+          type="search"
+          placeholder="https://youtube.com/watch?v=…  or  Adele Hello"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          maxLength={200}
+          aria-label="YouTube link, or song title and artist"
+        />
+        <button className="btn" type="submit" disabled={!!busy || q.trim().length < 2}>
+          {busy || (parseYouTubeId(q) ? 'Find lyrics for this video' : 'Search lyrics')}
         </button>
       </form>
+      {video && (
+        <p className="sg-video-info">
+          <img src={`https://i.ytimg.com/vi/${video.id}/default.jpg`} alt="" width={64} height={48} referrerPolicy="no-referrer" />
+          <span>
+            🎬 <b>{video.title}</b> <span className="muted">· {video.author} · ⏱ {fmt(video.duration)}</span>
+          </span>
+          <button type="button" className="link-btn" onClick={clearVideo}>
+            remove video
+          </button>
+        </p>
+      )}
       {error && <p className="feedback feedback--bad">{error}</p>}
-      {results && results.length === 0 && <p className="muted">No synced lyrics found. Try another spelling.</p>}
+      {results && results.length === 0 && (
+        <p className="callout">
+          No synced lyrics found. {video ? 'Edit the song name in the box (for example "Artist Title") and search again.' : 'Try another spelling, or "Artist Title".'}
+        </p>
+      )}
       {results && results.length > 0 && !picked && (
-        <ul className="sg-results">
-          {results.map((r) => (
-            <li key={r.id}>
-              <button type="button" className="sg-result" onClick={() => setPicked(r)}>
-                <strong>{r.trackName}</strong> <span className="muted">· {r.artistName}</span>
-                <span className="sg-chip">⏱ {fmt(r.duration)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          {video && !sameLength(results[0]!, video.duration) && (
+            <p className="callout">
+              None of these lyrics lasts exactly {fmt(video.duration)} like your video, so they could go out of sync (you can fix it with the Lyrics sync
+              buttons). Tip: the “Official Audio” or “Artist - Topic” upload usually matches.
+            </p>
+          )}
+          <p className="muted small">Pick the lyrics:</p>
+          <ul className="sg-results">
+            {results.map((r) => (
+              <li key={r.id}>
+                <button type="button" className={`sg-result${video && sameLength(r, video.duration) ? ' sg-match' : ''}`} onClick={() => setPicked(r)}>
+                  <strong>{r.trackName}</strong> <span className="muted">· {r.artistName}</span>
+                  <span className="sg-chip">⏱ {fmt(r.duration)}</span>
+                  {video && sameLength(r, video.duration) && <span className="sg-chip sg-chip--best">✓ same length</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {picked && (
         <div className="sg-picked">
           <p>
+            {video && sameLength(picked, video.duration) ? '✅ Lyrics found: ' : 'Lyrics: '}
             <strong>{picked.trackName}</strong> · {picked.artistName} · ⏱ {fmt(picked.duration)}{' '}
             <button type="button" className="link-btn" onClick={() => setPicked(null)}>
               change
             </button>
           </p>
-          <label className="field">
-            <span>YouTube link (same version, about {fmt(picked.duration)} long)</span>
-            <input className="input" value={yt} onChange={(e) => setYt(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" />
-          </label>
+          {!video && (
+            <label className="field">
+              <span>YouTube link of the same version (about {fmt(picked.duration)} long)</span>
+              <input className="input" value={yt} onChange={(e) => setYt(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" />
+            </label>
+          )}
           <label className="field">
             <span>Genre</span>
             <select className="input" value={genre} onChange={(e) => setGenre(e.target.value as Genre)}>
@@ -294,7 +372,7 @@ function AnySong() {
               ))}
             </select>
           </label>
-          {yt && !ytId && <p className="feedback feedback--bad">That doesn't look like a YouTube link.</p>}
+          {!video && yt && !ytId && <p className="feedback feedback--bad">That doesn't look like a YouTube link.</p>}
           <button
             className="btn"
             type="button"

@@ -473,3 +473,22 @@
 .sg-missed li {
   margin: 4px 0;
 }
+/* Hidden player used to read a pasted video's title and length. */
+.sg-probe {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 200px;
+  height: 120px;
+  opacity: 0;
+  pointer-events: none;
+}
+.sg-match {
+  border-color: var(--ok) !important;
+}
+.sg-video-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
