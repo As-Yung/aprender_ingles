@@ -1,0 +1,222 @@
+/* ⚔️ Ranked PvP for songs and scenes: builds on songs.css and the shared design tokens. */
+.pvp-top {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin-bottom: 1rem;
+}
+.pvp .card + .card {
+  margin-top: 1rem;
+}
+.pvp-rank__tier {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0.25rem 0;
+}
+.pvp-tier--bronze { color: #cd7f32; }
+.pvp-tier--silver { color: #b8c2d6; }
+.pvp-tier--gold { color: #f5c542; }
+.pvp-tier--platinum { color: #5eead4; }
+.pvp-tier--diamond { color: #7dd3fc; }
+.pvp-tier--master { color: #f0abfc; }
+.pvp-rank__record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+}
+.pvp-searching {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+}
+.pvp-searching p {
+  flex: 1;
+  margin: 0;
+}
+.pvp-radar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--primary);
+  animation: pvp-pulse 1.4s var(--ease) infinite;
+  flex: none;
+}
+@keyframes pvp-pulse {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pvp-radar { animation: none; }
+  .pvp-bubble { animation: none; }
+}
+.pvp-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.pvp-history__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border-left: 4px solid var(--border-strong);
+}
+.pvp-history__row.is-win { border-left-color: var(--ok); }
+.pvp-history__row.is-loss { border-left-color: var(--bad); }
+.pvp-up { color: var(--ok); font-weight: 700; }
+.pvp-down { color: var(--bad); font-weight: 700; }
+
+/* Match panel (above the song/scene player) */
+.pvp-panel {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+  margin: 0 0 1rem;
+  box-shadow: var(--shadow);
+}
+.pvp-vs {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+.pvp-vs__x {
+  font-weight: 800;
+  color: var(--muted);
+}
+.pvp-player {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  border: 2px solid transparent;
+  background: var(--surface-2);
+}
+.pvp-player.is-leading {
+  border-color: var(--accent);
+}
+.pvp-player.is-rival {
+  text-align: right;
+}
+.pvp-player p {
+  margin: 0;
+}
+.pvp-player__name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pvp-player__score {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.pvp-streak {
+  font-size: 1rem;
+}
+.pvp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.pvp-actions__right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pvp-emotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.pvp-emote {
+  font-size: 1.3rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+}
+.pvp-emote:hover {
+  background: var(--surface-hover);
+}
+.pvp-emote img,
+.pvp-bubble img {
+  width: 1.6rem;
+  height: 1.6rem;
+  object-fit: contain;
+}
+.pvp-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 0.5rem;
+  margin-top: 0.5rem;
+}
+.pvp-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+  animation: pvp-pop 0.3s var(--ease);
+}
+.pvp-bubble.is-mine {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+@keyframes pvp-pop {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Result */
+.pvp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+.pvp-result {
+  max-width: 520px;
+  width: 100%;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+.pvp-result .stats {
+  justify-content: center;
+}
+.pvp-result .sg-row {
+  justify-content: center;
+}
+.pvp-result.is-win {
+  border-color: var(--ok);
+}
+@media (max-width: 560px) {
+  .pvp-vs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pvp-vs__x {
+    display: none;
+  }
+}
