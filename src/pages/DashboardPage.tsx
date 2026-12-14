@@ -285,6 +285,15 @@ export default function DashboardPage() {
         {tab === 'games' && (
           <>
             <div className="quick-grid">
+              <Link to="/premios" className="game-banner game-banner--rewards">
+                <span className="game-banner__emoji" aria-hidden="true">
+                  🎁
+                </span>
+                <span>
+                  <strong>Rewards · quests, chests &amp; stickers</strong>
+                  <small>Every lesson, round, song, scene and duel earns XP and coins. Open chests, collect stickers for duels and climb the weekly league.</small>
+                </span>
+              </Link>
               <Link to="/canciones" className="game-banner game-banner--songs">
                 <span className="game-banner__emoji" aria-hidden="true">
                   🎵

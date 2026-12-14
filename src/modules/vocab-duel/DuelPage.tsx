@@ -37,6 +37,9 @@ import { preguntaDuelo } from './questions';
 import { BOSS_GAME, buildCtx, findGame, GAMES, gameEmoji, gameName, type ArcadeQuestion, type Ctx } from '../arcade/engine';
 import { QuestionView } from '../arcade/QuestionView';
 import { Es } from '../../components/Es';
+import { duelSendSticker } from '../rewards/api';
+import { refreshRewards } from '../rewards/events';
+import { StickerBar } from '../rewards/StickerBar';
 
 const PERSONAJES_DUELO: PersonajeDuelo[] = ['paladin', 'asesino', 'mago', 'arquero'];
 const PREFS_KEY = 'aprender-ingles.vocab-duel';
@@ -544,6 +547,7 @@ function Combate({ client, yo, inicial, alSalir }: { client: SupabaseClient; yo:
   useEffect(() => {
     if (!terminado || finAnunciado.current) return;
     finAnunciado.current = true;
+    refreshRewards(1500);
     void cola.current.then(() => {
       if (duelo.winner === yo) {
         sonarSi('victoria');
@@ -801,6 +805,7 @@ function Combate({ client, yo, inicial, alSalir }: { client: SupabaseClient; yo:
             Give up
           </button>
         </div>
+        <StickerBar client={client} matchId={duelo.id} me={yo} send={(s) => duelSendSticker(client, duelo.id, s)} />
       </main>
 
       {capa === 'rendirse' && (

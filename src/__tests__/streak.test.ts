@@ -51,3 +51,15 @@ describe('day streak', () => {
     expect(practisedToday({ lastDay: '2026-12-13', count: 2 }, at(2026, 12, 14, 8))).toBe(false);
   });
 });
+
+describe('missedDays (streak freezes)', () => {
+  const now = new Date(2026, 11, 14, 10);
+  it('lists the missed days when the streak broke by 1 or 2 days', async () => {
+    const { missedDays } = await import('../core/progress/streak');
+    expect(missedDays({ lastDay: '2026-12-13', count: 4 }, 2, now)).toEqual([]);
+    expect(missedDays({ lastDay: '2026-12-12', count: 4 }, 2, now)).toEqual(['2026-12-13']);
+    expect(missedDays({ lastDay: '2026-12-11', count: 4 }, 2, now)).toEqual(['2026-12-12', '2026-12-13']);
+    expect(missedDays({ lastDay: '2026-12-10', count: 4 }, 2, now)).toEqual([]);
+    expect(missedDays({ lastDay: '', count: 0 }, 2, now)).toEqual([]);
+  });
+});

@@ -28,6 +28,7 @@ import {
   queueLeave,
   queuePoll,
   sendEmote,
+  sendSticker,
   sides,
   useMatchRun,
   watchMatch,
@@ -41,6 +42,7 @@ import {
 import { emoteInfo, useEmotes } from './emotes';
 import { isPlacement, PLACEMENT_GAMES, rankFor } from './tiers';
 import './pvp.css';
+import { StickerBar } from '../rewards/StickerBar';
 
 const MODES: { id: PvpMode; label: string; emoji: string; noun: string }[] = [
   { id: 'song', label: 'Songs', emoji: '🎵', noun: 'song' },
@@ -538,6 +540,7 @@ function MatchView({ client, me, initial, onExit }: { client: SupabaseClient; me
           </div>
         )}
         {emoteError && <span className="feedback feedback--bad small">{emoteError}</span>}
+        <StickerBar client={client} matchId={match.id} me={me} disabled={!emotesOpen} send={(s) => sendSticker(client, match.id, s)} />
         {!finished && (
           <span className="pvp-actions__right">
             <span className="muted small">⏱ {Math.floor(leftS / 60)}:{String(leftS % 60).padStart(2, '0')} left</span>

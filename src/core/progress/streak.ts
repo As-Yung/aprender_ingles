@@ -32,3 +32,18 @@ export function currentStreak(streak: Streak, now: Date = new Date()): number {
 export function practisedToday(streak: Streak, now: Date = new Date()): boolean {
   return streak.lastDay === localDay(now) && streak.count > 0;
 }
+
+/**
+ * Days missed since the last active day (oldest first), when the streak is broken by 1–`max` days.
+ * Streak freezes (rewards) can cover them. Empty if the streak is alive or can't be saved.
+ */
+export function missedDays(streak: Streak, max = 2, now: Date = new Date()): string[] {
+  if (!streak.lastDay || streak.count <= 0 || currentStreak(streak, now) > 0) return [];
+  const days: string[] = [];
+  for (let back = 1; back <= max + 1; back++) {
+    const day = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, 12));
+    if (day === streak.lastDay) return days.reverse();
+    days.push(day);
+  }
+  return [];
+}

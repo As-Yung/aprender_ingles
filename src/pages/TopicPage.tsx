@@ -6,6 +6,7 @@ import { isLevelId, loadTopic } from '../content';
 import type { Level, Topic } from '../content/types';
 import { useProgress } from '../core/progress/ProgressContext';
 import { findModule, MODULES } from '../modules/registry';
+import { reportActivity } from '../modules/rewards/events';
 import NotFoundPage from './NotFoundPage';
 
 export default function TopicPage() {
@@ -22,7 +23,10 @@ export default function TopicPage() {
   const mod = findModule(sectionId);
   const onComplete = useCallback(
     (score?: number) => {
-      if (mod) markSection(topicKey, mod.id, score);
+      if (mod) {
+        markSection(topicKey, mod.id, score);
+        reportActivity('lesson', `${topicKey}/${mod.id}`);
+      }
     },
     [markSection, topicKey, mod],
   );

@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import type { SupabaseAuthService } from '../auth/supabaseAuthService';
 import { review as srsReview, type SrsCard } from '../srs/leitner';
 import { applyAnswer } from './misses';
-import { bumpStreak } from './streak';
+import { bumpStreak, currentStreak, previousDay } from './streak';
 import { LocalProgressRepository, SupabaseProgressRepository } from './repositories';
 import { emptyProgress, type ProgressData, type ProgressRepository } from './types';
 
@@ -16,6 +16,8 @@ interface ProgressState {
   recordAnswer: (wordKey: string, correct: boolean) => void;
   /** Counts any finished activity (songs, scenes, games…) towards the day streak. */
   recordActivity: () => void;
+  /** A streak freeze covered the missed days: the streak continues as if yesterday was active. */
+  keepStreak: () => void;
 }
 
 const ProgressContext = createContext<ProgressState | null>(null);
@@ -139,11 +141,19 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const recordActivity = useCallback(() => update(withActivity), [update]);
 
+  const keepStreak = useCallback(
+    () =>
+      update((d) =>
+        d.streak.count > 0 && currentStreak(d.streak) === 0 ? { ...d, streak: { ...d.streak, lastDay: previousDay() } } : d,
+      ),
+    [update],
+  );
+
   const getCard = useCallback((wordKey: string) => data.srs[wordKey], [data]);
 
   const value = useMemo(
-    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity }),
-    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity],
+    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity, keepStreak }),
+    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity, keepStreak],
   );
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

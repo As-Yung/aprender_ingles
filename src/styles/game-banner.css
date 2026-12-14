@@ -103,3 +103,14 @@
 .game-banner--scenes small {
   color: #fef3c7;
 }
+/* Rewards page access. */
+.game-banner--rewards {
+  border-color: #d97706;
+  background: linear-gradient(120deg, #3b2106, #78350f 55%, #4c1d95);
+}
+.game-banner--rewards strong {
+  color: #fde68a;
+}
+.game-banner--rewards small {
+  color: #fef3c7;
+}

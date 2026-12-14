@@ -28,6 +28,7 @@ import {
 } from './logic';
 import { useServerRun } from '../arcade/api';
 import { Leaderboard } from '../arcade/Leaderboard';
+import { reportActivity } from '../rewards/events';
 import { Es } from '../../components/Es';
 import './vocab-game.css';
 
@@ -365,6 +366,7 @@ export default function VocabGamePage() {
     }
     setFin(resultado);
     setCapa('fin');
+    if (vencidos >= 1) reportActivity('game');
     void server.finish().then(() => setBoardKey((k) => k + 1));
   }
 

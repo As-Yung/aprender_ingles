@@ -7,6 +7,7 @@ import { useProgress } from '../../core/progress/ProgressContext';
 import { MASTER_AFTER, isMastered } from '../../core/progress/misses';
 import { speak, stopSpeaking } from '../../core/speech/speech';
 import { sonar } from '../vocab-game/fx';
+import { reportActivity } from '../rewards/events';
 import {
   KIND_INFO,
   buildQuestion,
@@ -230,6 +231,15 @@ function Hunt({ words, all, onExit, onAgain }: { words: ReviewWord[]; all: Revie
   const question = useMemo<ReviewQuestion | null>(() => (current ? buildQuestion(fresh(current), extra) : null), [current, i, extra, fresh]);
 
   useEffect(() => () => stopSpeaking(), []);
+
+  // Round finished: rewards (the server caps how many rounds per day give XP).
+  const rewarded = useRef(false);
+  useEffect(() => {
+    if (!question && answered >= 3 && !rewarded.current) {
+      rewarded.current = true;
+      reportActivity('review');
+    }
+  }, [question, answered]);
 
   const answer = (correct: boolean) => {
     if (!question || result !== null) return;
