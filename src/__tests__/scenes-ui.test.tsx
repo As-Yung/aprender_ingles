@@ -1,0 +1,144 @@
+/**
+ * Scene Practice UI smoke test: list + filters, then a full play with a fake YouTube player
+ * (the scene pauses at a gap, the learner repeats the line, answers, and the results show up).
+ */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const fake = vi.hoisted(() => ({ time: 0, playing: false, plays: 0, pauses: 0, rate: 1 }));
+vi.mock('../core/auth/index', async (orig) => ({ ...(await orig<object>()), getAuthService: () => Promise.resolve(null) }));
+vi.mock('../modules/songs/players', () => ({
+  createYouTubePlayer: async (_host: HTMLElement, _id: string, ev: { onPlayingChange?: (p: boolean) => void }) => ({
+    play: () => {
+      fake.playing = true;
+      fake.plays++;
+      ev.onPlayingChange?.(true);
+    },
+    pause: () => {
+      fake.playing = false;
+      fake.pauses++;
+      ev.onPlayingChange?.(false);
+    },
+    seek: (s: number) => (fake.time = s),
+    time: () => fake.time,
+    playing: () => fake.playing,
+    setRate: (r: number) => (fake.rate = r),
+    destroy: () => undefined,
+  }),
+}));
+
+import { AuthProvider } from '../core/auth/AuthContext';
+import { SCENES } from '../modules/scenes/catalog';
+import ScenePlayPage from '../modules/scenes/ScenePlayPage';
+import ScenesPage from '../modules/scenes/ScenesPage';
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let container: HTMLDivElement;
+let root: Root;
+
+function render(path: string) {
+  act(() => {
+    root.render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/escenas" element={<ScenesPage />} />
+            <Route path="/escenas/:sceneId" element={<ScenePlayPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+  });
+}
+const settle = (ms = 50) => act(async () => void (await sleep(ms)));
+const click = (el: Element | null | undefined) => act(() => void (el as HTMLElement).click());
+const byText = (sel: string, text: string) => [...container.querySelectorAll(sel)].find((e) => e.textContent?.includes(text));
+
+beforeEach(() => {
+  Object.assign(fake, { time: 0, playing: false, plays: 0, pauses: 0, rate: 1 });
+  localStorage.clear();
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe('Scene Practice', () => {
+  it('lists the scenes and filters by genre, kind and tech', async () => {
+    render('/escenas');
+    await settle();
+    expect(container.querySelectorAll('.sg-card')).toHaveLength(SCENES.length);
+    await click(byText('.sg-filter', 'Sitcom'));
+    expect(container.querySelectorAll('.sg-card')).toHaveLength(SCENES.filter((s) => s.genre === 'sitcom').length);
+    await click(byText('.sg-filter', 'All genres'));
+    await click(byText('.sg-filter', 'Expert'));
+    expect(container.querySelectorAll('.sg-tier--expert').length).toBe(container.querySelectorAll('.sg-card').length);
+    expect(container.querySelector('.sg-tier--easy')).toBeNull();
+    await click(byText('.tab', 'How difficulty works'));
+    expect(container.textContent).toContain('Accent');
+  });
+
+  it('plays the excerpt, pauses at a gap, lets you repeat it, and shows results + phrases', async () => {
+    const scene = SCENES.find((s) => s.id === 'matrix-red-pill')!;
+    localStorage.setItem('scenes.level', JSON.stringify('a1'));
+    render(`/escenas/${scene.id}`);
+    await settle(100);
+
+    // Watch first (no gaps), as many times as you want, also slower.
+    await click(byText('button', 'Normal speed'));
+    await click(byText('button', 'Watch first'));
+    expect(fake.time).toBe(scene.start);
+    expect(fake.rate).toBe(0.75);
+    fake.time = scene.end + 0.1;
+    await settle(250);
+    expect(fake.playing).toBe(false);
+
+    await click(byText('button', 'Start the exercise'));
+    await settle();
+    expect(fake.time).toBe(scene.start);
+    expect(container.querySelectorAll('.sg-line')).toHaveLength(scene.lines.length);
+    expect(container.querySelectorAll('.sg-gap').length).toBeGreaterThan(0);
+
+    // Go past every line: the scene must pause at the first gap.
+    fake.time = scene.end - 0.5;
+    await settle(250);
+    expect(container.querySelector('.sg-answer.is-waiting')).toBeTruthy();
+
+    // ⏪ 5 s and 🔁 replay the scene.
+    const before = fake.plays;
+    fake.time = 100;
+    await click(container.querySelector('.sg-answer button[title^="Go back"]'));
+    expect(fake.time).toBe(95);
+    await click(container.querySelector('.sg-answer button[title="Watch the whole scene again"]'));
+    expect(fake.time).toBe(scene.start);
+    expect(fake.plays).toBe(before + 2);
+
+    // Answer every gap with the first option (A1 = multiple choice).
+    for (let i = 0; i < 20 && container.querySelector('.sg-answer'); i++) {
+      fake.time = scene.end - 0.5;
+      await settle(150);
+      await click(container.querySelector('.sg-options button'));
+      await settle(20);
+    }
+    expect(container.querySelector('.sg-answer')).toBeNull();
+    fake.time = scene.end + 0.2;
+    fake.playing = true;
+    await settle(300);
+    expect(container.querySelector('.sg-results-card')).toBeTruthy();
+    expect(container.textContent).toContain('Useful phrases');
+    expect(container.textContent).toContain('no turning back');
+  });
+
+  it('shows a friendly message for an unknown scene', async () => {
+    render('/escenas/nope');
+    await settle();
+    expect(container.textContent).toContain("This scene doesn't exist");
+  });
+});

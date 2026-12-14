@@ -1,0 +1,636 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Es } from '../../components/Es';
+import { LEVELS } from '../../content';
+import type { LevelId } from '../../content/types';
+import type { SongRun } from '../songs/api';
+import { buildExercise, checkAnswer, type Exercise, type Gap } from '../songs/gaps';
+import { createYouTubePlayer, type MusicPlayer } from '../songs/players';
+import '../songs/songs.css';
+import { useSceneRun } from './api';
+import { SCENES, findScene, sceneDifficulty, sceneStats, type Phrase, type Scene } from './catalog';
+import { sceneGenreInfo } from './difficulty';
+import { SCENE_RULES } from './gaps';
+import { readSceneLevel, writeSceneLevel } from './prefs';
+import { SceneLeaderboard } from './SceneLeaderboard';
+import { SceneBars, SceneGenreChip, SceneTierBadge, sceneReasons } from './SceneView';
+import './scenes.css';
+
+/** Seconds the "⏪" button goes back: a spoken line lasts ~2–4 s, so 5 s replays it with a lead-in. */
+export const REWIND_SECONDS = 5;
+/** Slower speed for hard lines (YouTube supports 0.25–2). */
+export const SLOW_RATE = 0.75;
+
+type Phase = 'setup' | 'playing' | 'done';
+interface Result {
+  typed: string;
+  ok: boolean;
+}
+
+export default function ScenePlayPage() {
+  const { sceneId } = useParams();
+  const scene = findScene(sceneId);
+  if (!scene) {
+    return (
+      <div className="sg">
+        <p className="callout">This scene doesn't exist.</p>
+        <Link to="/escenas" className="btn">
+          ← All scenes
+        </Link>
+      </div>
+    );
+  }
+  return <ScenePlayer key={scene.id} scene={scene} />;
+}
+
+function ScenePlayer({ scene }: { scene: Scene }) {
+  const run = useSceneRun();
+  const [level, setLevelState] = useState<LevelId>(readSceneLevel);
+  const [phase, setPhase] = useState<Phase>('setup');
+  const [exercise, setExercise] = useState<Exercise | null>(null);
+  const [results, setResults] = useState<Record<number, Result>>({});
+  const [current, setCurrent] = useState(-1);
+  const [playing, setPlaying] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [flash, setFlash] = useState<Result | null>(null);
+  const [final, setFinal] = useState<SongRun | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [playerError, setPlayerError] = useState('');
+  const [plays, setPlays] = useState(0);
+
+  const host = useRef<HTMLDivElement>(null);
+  const player = useRef<MusicPlayer | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef(results);
+  resultsRef.current = results;
+  const rewindRef = useRef<() => void>(() => undefined);
+
+  const difficulty = sceneDifficulty(scene);
+  const stats = sceneStats(scene);
+  const rule = SCENE_RULES[level];
+  const g = sceneGenreInfo(scene.genre);
+
+  const setLevel = (l: LevelId) => {
+    writeSceneLevel(l);
+    setLevelState(l);
+  };
+
+  // YouTube player up front, so "Start" can play inside the click (mobile autoplay rules).
+  useEffect(() => {
+    if (!host.current) return;
+    let off = false;
+    const el = host.current;
+    void createYouTubePlayer(el, scene.youtubeId, {
+      onPlayingChange: (p) => setPlaying(p),
+      onEnded: () => setEnded(true),
+      onError: (m) => setPlayerError(m),
+    }).then(
+      (p) => {
+        if (off) p.destroy();
+        else player.current = p;
+      },
+      (e: Error) => !off && setPlayerError(e.message),
+    );
+    return () => {
+      off = true;
+      player.current?.destroy();
+      player.current = null;
+    };
+  }, [scene.youtubeId]);
+
+  const activeGap: Gap | null = useMemo(() => exercise?.gaps.find((x) => !results[x.index]) ?? null, [exercise, results]);
+  const answeredAll = !!exercise && exercise.gaps.every((x) => results[x.index]);
+
+  // Sync loop: highlight the line being said, pause at the end of a line with a pending gap,
+  // and stop at the end of the excerpt (the rest of the clip is not part of the exercise).
+  useEffect(() => {
+    if (phase !== 'playing' && !previewing) return;
+    const id = window.setInterval(() => {
+      const p = player.current;
+      if (!p) return;
+      const now = p.time();
+      if (now >= scene.end && p.playing()) {
+        p.pause();
+        setEnded(true);
+        setPreviewing(false);
+      }
+      if (phase !== 'playing' || !exercise) return;
+      let idx = -1;
+      for (let i = 0; i < exercise.lines.length; i++) {
+        if (exercise.lines[i]!.t <= now + 0.05) idx = i;
+        else break;
+      }
+      setCurrent(idx);
+      const pending = exercise.gaps.find((x) => !resultsRef.current[x.index]);
+      if (pending && p.playing()) {
+        const line = exercise.lines[pending.line];
+        if (line && now >= line.end + 0.25) {
+          p.pause();
+          setWaiting(true);
+        }
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [phase, previewing, exercise, scene.end]);
+
+  // ← key = go back a few seconds (except while typing).
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== 'ArrowLeft' || e.altKey || e.ctrlKey || e.metaKey || t?.closest('input, textarea, select')) return;
+      e.preventDefault();
+      rewindRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase]);
+
+  useEffect(() => {
+    if (waiting) inputRef.current?.focus();
+  }, [waiting, activeGap]);
+
+  const finish = useCallback(async () => {
+    setBusy(true);
+    player.current?.pause();
+    const r = await run.finish();
+    setFinal(r);
+    setPhase('done');
+    setBusy(false);
+  }, [run]);
+
+  useEffect(() => {
+    if (phase === 'playing' && ended && answeredAll) void finish();
+  }, [phase, ended, answeredAll, finish]);
+
+  const playFrom = (t: number) => {
+    const p = player.current;
+    if (!p) return false;
+    setEnded(false);
+    setWaiting(false);
+    p.setRate?.(slow ? SLOW_RATE : 1);
+    p.seek(Math.max(scene.start, t));
+    p.play();
+    return true;
+  };
+
+  /** Watch the excerpt without gaps first (as many times as you want). */
+  const preview = () => {
+    setPlayerError('');
+    if (!playFrom(scene.start)) return setPlayerError('The video is still loading. Try again in a second.');
+    setPreviewing(true);
+    setPlays((n) => n + 1);
+  };
+
+  const start = () => {
+    setPlayerError('');
+    setPreviewing(false);
+    if (!playFrom(scene.start)) return setPlayerError('The video is still loading. Try again in a second.');
+    setResults({});
+    setFinal(null);
+    setFlash(null);
+    setTyped('');
+    // The excerpt end works as an "end marker" so the last line ends with the scene.
+    const ex = buildExercise([...scene.lines, { t: scene.end, text: '' }], level, Math.floor(Math.random() * 2 ** 31), SCENE_RULES);
+    setExercise(ex);
+    setPhase('playing');
+    if (ex.gaps.length) void run.start(scene.id, level, ex.gaps.length);
+  };
+
+  const answer = (gap: Gap, value: string) => {
+    if (!exercise || results[gap.index]) return;
+    const ok = checkAnswer(gap, value);
+    const res = { typed: value.trim(), ok };
+    setResults((r) => ({ ...r, [gap.index]: res }));
+    setFlash(res);
+    setTyped('');
+    void run.answer(gap.index, ok);
+    const rest = (exercise.lines[gap.line]?.gaps ?? []).filter((i) => i !== gap.index && !resultsRef.current[i]);
+    if (waiting && rest.length === 0) {
+      window.setTimeout(
+        () => {
+          setWaiting(false);
+          setFlash(null);
+          if (!ended) player.current?.play();
+        },
+        ok ? 700 : 1600,
+      );
+    } else window.setTimeout(() => setFlash(null), 1200);
+  };
+
+  /** Repeat the line you have to complete (or the one being said). */
+  const replayLine = () => {
+    if (!exercise) return;
+    const line = exercise.lines[activeGap ? activeGap.line : Math.max(0, current)];
+    if (line) playFrom(line.t - 0.5);
+  };
+
+  const rewind = () => {
+    const p = player.current;
+    if (p) playFrom(p.time() - REWIND_SECONDS);
+  };
+  rewindRef.current = rewind;
+
+  const restartScene = () => {
+    playFrom(scene.start);
+    setPlays((n) => n + 1);
+  };
+
+  const toggleSlow = () => {
+    const next = !slow;
+    setSlow(next);
+    player.current?.setRate?.(next ? SLOW_RATE : 1);
+  };
+
+  const togglePlay = () => {
+    const p = player.current;
+    if (!p) return;
+    if (p.playing()) p.pause();
+    else if (ended) restartScene();
+    else {
+      setWaiting(false);
+      p.play();
+    }
+  };
+
+  const correct = Object.values(results).filter((r) => r.ok).length;
+  const total = exercise?.gaps.length ?? 0;
+  const localScore = useMemo(() => {
+    if (!exercise) return 0;
+    let s = 0;
+    let streak = 0;
+    for (const x of exercise.gaps) {
+      const r = results[x.index];
+      if (!r) continue;
+      if (r.ok) {
+        streak++;
+        s += Math.round(rule.points * (1 + difficulty.score / 100)) + 5 * Math.min(streak - 1, 10);
+      } else streak = 0;
+    }
+    return s;
+  }, [exercise, results, difficulty.score, rule.points]);
+
+  const repeatButtons = (
+    <>
+      <button type="button" className="btn btn--small btn--ghost" onClick={replayLine} title="Listen to the line again">
+        ⟲ Repeat line
+      </button>
+      <button type="button" className="btn btn--small btn--ghost" onClick={rewind} title={`Go back ${REWIND_SECONDS} seconds (key: ←)`}>
+        ⏪ {REWIND_SECONDS} s
+      </button>
+      <button type="button" className="btn btn--small btn--ghost" onClick={restartScene} title="Watch the whole scene again">
+        🔁 Scene
+      </button>
+      <button type="button" className={`btn btn--small btn--ghost${slow ? ' is-on' : ''}`} aria-pressed={slow} onClick={toggleSlow} title="Play slower">
+        🐢 {slow ? `${SLOW_RATE}×` : 'Slow'}
+      </button>
+    </>
+  );
+
+  return (
+    <div className="sg sg-play sc">
+      <nav className="breadcrumb">
+        <Link to="/escenas">🎬 Scene Practice</Link> / <span>{scene.show}</span>
+      </nav>
+      <header className="sg-play__head">
+        <div>
+          <h1>{scene.title}</h1>
+          <p className="muted">
+            {scene.show}{scene.year ? ` (${scene.year})` : ''} · {scene.kind === 'series' ? '📺 Series' : '🎞️ Movie'} · <SceneGenreChip genre={scene.genre} />
+            {scene.tech && <span className="sg-chip">🤖 tech</span>}
+          </p>
+        </div>
+        <SceneTierBadge d={difficulty} />
+      </header>
+
+      <div className="sg-play__grid">
+        <div className="sg-stage">
+          <div className="sg-video" ref={host} />
+          <p className="muted small">
+            Official clip by {scene.channel} · we play {fmt(scene.start)}–{fmt(scene.end)}
+          </p>
+          {playerError && (
+            <p className="feedback feedback--bad">
+              {playerError}{' '}
+              <a href={`https://www.youtube.com/watch?v=${scene.youtubeId}&t=${Math.floor(scene.start)}s`} target="_blank" rel="noreferrer noopener">
+                Open on YouTube
+              </a>
+            </p>
+          )}
+
+          {phase === 'playing' && (
+            <div className="sg-controls">
+              <button type="button" className="btn btn--small" onClick={togglePlay}>
+                {playing ? '⏸ Pause' : '▶ Play'}
+              </button>
+              {repeatButtons}
+              {answeredAll && (
+                <button type="button" className="btn btn--small btn--ok" onClick={() => void finish()} disabled={busy}>
+                  🏁 See results
+                </button>
+              )}
+            </div>
+          )}
+
+          {phase === 'setup' && (
+            <div className="card sg-setup">
+              <h2 className="section-title">Why is it {difficulty.tier === 'easy' ? 'easy' : difficulty.tier === 'medium' ? 'medium' : 'hard'}?</h2>
+              <p className="sg-card__why">{sceneReasons(stats, difficulty, scene.accentName).join(' · ')}</p>
+              {scene.note && <p className="muted">{scene.note}</p>}
+              <SceneBars d={difficulty} />
+              <p className="muted small">
+                {g.emoji} {g.label}: <Es text={g.es} /> · Good from <b>{difficulty.level.toUpperCase()}</b>
+              </p>
+
+              <h2 className="section-title">Your level</h2>
+              <div className="sg-levels sg-levels--small" role="radiogroup" aria-label="Level">
+                {LEVELS.map((l) => (
+                  <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={`sg-level${level === l.id ? ' on' : ''}`} onClick={() => setLevel(l.id)}>
+                    <b>{l.name}</b>
+                  </button>
+                ))}
+              </div>
+              <p className="muted small">
+                {rule.mode === 'choice' ? 'Pick the missing word from 4 options.' : rule.hint ? 'Type the missing word (first letter shown).' : 'Type the missing word.'} Up to{' '}
+                {rule.maxGaps} gaps. The scene pauses at each gap until you answer. You can repeat any line as many times as you need.
+              </p>
+              <Es block text="Puedes repetir la frase, retroceder 5 segundos (tecla ←), ver la escena otra vez o ponerla más lenta todas las veces que quieras." />
+              <div className="sg-row">
+                <button type="button" className="btn btn--ghost" onClick={preview} disabled={previewing}>
+                  👀 {plays ? 'Watch again' : 'Watch first'} (no gaps)
+                </button>
+                <button type="button" className={`btn btn--ghost${slow ? ' is-on' : ''}`} aria-pressed={slow} onClick={toggleSlow}>
+                  🐢 {slow ? `Slow ${SLOW_RATE}×` : 'Normal speed'}
+                </button>
+              </div>
+              <button type="button" className="btn btn--block sg-start" onClick={start}>
+                ▶ Start the exercise
+              </button>
+            </div>
+          )}
+        </div>
+
+        {phase === 'playing' && exercise && (
+          <div className="sg-panel">
+            <div className="sg-progress">
+              <span>
+                ✍️ {Object.keys(results).length}/{total}
+              </span>
+              <span>✅ {correct}</span>
+              <span>⭐ {localScore}</span>
+              <div className="progress-bar" aria-hidden="true">
+                <span style={{ width: `${total ? (Object.keys(results).length / total) * 100 : 0}%` }} />
+              </div>
+            </div>
+            <ol className="sg-lyrics" aria-label="Dialogue">
+              {exercise.lines.map((line, i) => (
+                <li key={i} className={`sg-line${i === current ? ' is-current' : ''}${i < current ? ' is-past' : ''}`}>
+                  {scene.lines[i]?.who && <small className="sc-who">{scene.lines[i]!.who}</small>}
+                  {line.pieces.map((p, k) => {
+                    if (p.kind === 'text') return <span key={k}>{p.text}</span>;
+                    const gap = exercise.gaps[p.gap];
+                    if (!gap) return null;
+                    const r = results[gap.index];
+                    if (r)
+                      return (
+                        <span key={k} className={`sg-gap ${r.ok ? 'is-ok' : 'is-bad'}`}>
+                          {!r.ok && r.typed && <s>{r.typed}</s>} {gap.answer}
+                        </span>
+                      );
+                    return (
+                      <span key={k} className={`sg-gap${activeGap?.index === gap.index ? ' is-active' : ''}`} aria-label="missing word">
+                        {gap.hint ? gap.hint + '_'.repeat(Math.max(2, gap.answer.length - 1)) : '_'.repeat(Math.max(3, gap.answer.length))}
+                      </span>
+                    );
+                  })}
+                </li>
+              ))}
+            </ol>
+
+            {activeGap && (
+              <div className={`sg-answer${waiting ? ' is-waiting' : ''}`}>
+                <p className="sg-answer__label">{waiting ? '⏸ Your turn! What word is missing?' : 'Listen… fill the next gap when you hear it.'}</p>
+                {activeGap.options ? (
+                  <div className="sg-options">
+                    {activeGap.options.map((o) => (
+                      <button key={o} type="button" className="btn btn--ghost" onClick={() => answer(activeGap, o)}>
+                        {o}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <form
+                    className="sg-row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (typed.trim()) answer(activeGap, typed);
+                    }}
+                  >
+                    <input
+                      ref={inputRef}
+                      className="input sg-type"
+                      value={typed}
+                      onChange={(e) => setTyped(e.target.value)}
+                      placeholder={activeGap.hint ? `${activeGap.hint}…` : 'Type the word'}
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                      maxLength={40}
+                      aria-label="Missing word"
+                    />
+                    <button className="btn" type="submit" disabled={!typed.trim()}>
+                      Check
+                    </button>
+                  </form>
+                )}
+                <div className="sg-row">
+                  {repeatButtons}
+                  <button type="button" className="link-btn" onClick={() => answer(activeGap, '')}>
+                    Skip this gap
+                  </button>
+                </div>
+              </div>
+            )}
+            {flash && <p className={`feedback ${flash.ok ? 'feedback--ok' : 'feedback--bad'}`}>{flash.ok ? 'Nice! 🎉' : 'Not quite. Listen again later 👂'}</p>}
+            {!activeGap && !ended && <p className="callout">All gaps done! Watch the end of the scene or press 🏁 See results.</p>}
+          </div>
+        )}
+      </div>
+
+      {phase === 'done' && exercise && (
+        <Results
+          scene={scene}
+          exercise={exercise}
+          results={results}
+          run={final}
+          online={run.online}
+          localScore={localScore}
+          level={level}
+          onAgain={() => {
+            setPhase('setup');
+            setExercise(null);
+          }}
+          onWatch={restartScene}
+        />
+      )}
+    </div>
+  );
+}
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function Results({
+  scene,
+  exercise,
+  results,
+  run,
+  online,
+  localScore,
+  level,
+  onAgain,
+  onWatch,
+}: {
+  scene: Scene;
+  exercise: Exercise;
+  results: Record<number, Result>;
+  run: SongRun | null;
+  online: boolean;
+  localScore: number;
+  level: LevelId;
+  onAgain: () => void;
+  onWatch: () => void;
+}) {
+  const total = exercise.gaps.length;
+  const correct = exercise.gaps.filter((x) => results[x.index]?.ok).length;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  const missed = exercise.gaps.filter((x) => !results[x.index]?.ok);
+  const status = !online
+    ? 'Leaderboards need the online version of the app.'
+    : !run
+      ? 'Could not save this play on the server.'
+      : run.ranked
+        ? '🏆 Saved to the leaderboard!'
+        : 'Not ranked: answer every gap and watch at least half of the scene.';
+
+  return (
+    <section className="card sg-results-card">
+      <h2 className="section-title">{pct >= 90 ? '🌟 Amazing ear!' : pct >= 70 ? '🎉 Great job!' : pct >= 40 ? '👍 Good try!' : '💪 Keep practicing!'}</h2>
+      <div className="stats">
+        <div className="stat">
+          <strong>
+            {correct}/{total}
+          </strong>
+          <span>words</span>
+        </div>
+        <div className="stat">
+          <strong>{pct}%</strong>
+          <span>accuracy</span>
+        </div>
+        <div className="stat">
+          <strong>{run?.score ?? localScore}</strong>
+          <span>points</span>
+        </div>
+        {run && (
+          <div className="stat">
+            <strong>🔥 {run.best_streak}</strong>
+            <span>best streak</span>
+          </div>
+        )}
+      </div>
+      <p className={run?.ranked ? 'feedback feedback--ok' : 'muted'}>{status}</p>
+      {missed.length > 0 && (
+        <>
+          <h3>Words to practice</h3>
+          <ul className="sg-missed">
+            {missed.map((x) => (
+              <li key={x.index}>
+                <b>{x.answer}</b> <span className="muted">— “{exercise.lines[x.line]?.text}”</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <PhraseQuiz scene={scene} />
+      <details className="sc-transcript">
+        <summary>📜 Show the full excerpt</summary>
+        <ol>
+          {scene.lines.map((l, i) => (
+            <li key={i}>
+              {l.who && <small className="sc-who">{l.who}</small>} {l.text}
+            </li>
+          ))}
+        </ol>
+      </details>
+      <div className="sg-row">
+        <button type="button" className="btn" onClick={onAgain}>
+          🔁 Play again
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={onWatch}>
+          👀 Watch the scene again
+        </button>
+        <Link to="/escenas" className="btn btn--ghost">
+          🎬 More scenes
+        </Link>
+      </div>
+      {online && <SceneLeaderboard level={level} initialGenre={scene.genre} refreshKey={run?.score ?? 0} />}
+    </section>
+  );
+}
+
+/** "What does it mean?" for the useful phrases of the scene (practice only, not ranked). */
+export function PhraseQuiz({ scene }: { scene: Scene }) {
+  const questions = useMemo(() => {
+    const others = SCENES.flatMap((s) => s.phrases).filter((p) => !scene.phrases.some((q) => q.text === p.text));
+    return scene.phrases.map((p, i) => {
+      const pool = others.length >= 2 ? others : FALLBACK_MEANINGS;
+      const wrong = [pool[(i * 7 + 3) % pool.length]!, pool[(i * 13 + 5) % pool.length]!].filter((w, k, a) => w.meaning !== p.meaning && a.findIndex((x) => x.meaning === w.meaning) === k);
+      const options = [p, ...wrong].sort((a, b) => (a.meaning < b.meaning ? -1 : 1));
+      return { phrase: p, options };
+    });
+  }, [scene]);
+  const [picked, setPicked] = useState<Record<number, string>>({});
+  if (!questions.length) return null;
+  const right = questions.filter((q, i) => picked[i] === q.phrase.meaning).length;
+  return (
+    <section className="sc-phrases" aria-label="Useful phrases">
+      <h3>💬 Useful phrases from this scene</h3>
+      <Es block text="Elige qué significa cada expresión. No cuenta para el ranking: es para aprender frases reales." />
+      <ol>
+        {questions.map((q, i) => (
+          <li key={q.phrase.text}>
+            <p>
+              <b>“{q.phrase.text}”</b>
+            </p>
+            <div className="sg-options">
+              {q.options.map((o) => {
+                const chosen = picked[i];
+                const state = !chosen ? '' : o.meaning === q.phrase.meaning ? ' is-right' : chosen === o.meaning ? ' is-wrong' : '';
+                return (
+                  <button key={o.meaning} type="button" className={`btn btn--ghost sc-opt${state}`} disabled={!!chosen} onClick={() => setPicked((x) => ({ ...x, [i]: o.meaning }))}>
+                    {o.meaning}
+                  </button>
+                );
+              })}
+            </div>
+            {picked[i] && <Es text={q.phrase.es} />}
+          </li>
+        ))}
+      </ol>
+      {Object.keys(picked).length === questions.length && (
+        <p className="feedback feedback--ok">
+          {right}/{questions.length} phrases right.
+        </p>
+      )}
+    </section>
+  );
+}
+
+const FALLBACK_MEANINGS: Phrase[] = [
+  { text: '', meaning: 'To leave quickly', es: '' },
+  { text: '', meaning: 'To be very tired', es: '' },
+  { text: '', meaning: 'To agree with someone', es: '' },
+];

@@ -1,0 +1,46 @@
+/* 🎬 Scene Practice: builds on the Sing & Learn styles (songs.css) and the shared design tokens. */
+.sc-who {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0.8;
+}
+.sc .btn.is-on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.sc-phrases {
+  margin-top: 1.25rem;
+}
+.sc-phrases ol {
+  display: grid;
+  gap: 1rem;
+  padding-left: 1.25rem;
+}
+.sc-opt.is-right {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.sc-opt.is-wrong {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+.sc-transcript {
+  margin: 1rem 0;
+}
+.sc-transcript summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.sc-transcript ol {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+.sc-how {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}

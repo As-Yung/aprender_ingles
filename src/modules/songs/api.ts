@@ -42,6 +42,7 @@ export interface SongBest {
 const ERRORS: Record<string, string> = {
   not_authenticated: 'Your session expired. Please sign in again.',
   invalid_song: 'This song is not in the ranked catalogue.',
+  invalid_scene: 'This scene is not in the ranked catalogue.',
   invalid_level: 'Unknown level.',
   invalid_genre: 'Unknown genre.',
   invalid_gaps: 'Too many gaps for this level.',
@@ -70,8 +71,11 @@ export const songMyBests = (c: SupabaseClient) => rpc<SongBest[]>(c, 'song_my_be
 
 export { useOnlineClient };
 
-/** Keeps a scored run on the server (best-effort: offline the exercise still works, unranked). */
-export function useSongRun() {
+/**
+ * Keeps a scored run on the server (best-effort: offline the exercise still works, unranked).
+ * `kind` picks the RPC family: song_run_* (Sing & Learn) or scene_run_* (Scene Practice).
+ */
+export function useSongRun(kind: 'song' | 'scene' = 'song') {
   const client = useOnlineClient();
   const run = useRef<SongRun | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -84,14 +88,14 @@ export function useSongRun() {
         return Promise.resolve(null);
       }
       // Answers given while the run is still starting wait for it (same queue).
-      const p = rpc<SongRun>(client, 'song_run_start', { p_song: song, p_level: level, p_gaps: gaps }).then(
+      const p = rpc<SongRun>(client, `${kind}_run_start`, { [`p_${kind}`]: song, p_level: level, p_gaps: gaps }).then(
         (r) => (run.current = r),
         () => (run.current = null),
       );
       queue.current = p;
       return p;
     },
-    [client],
+    [client, kind],
   );
 
   const answer = useCallback(
@@ -99,7 +103,7 @@ export function useSongRun() {
       const p = queue.current.then(async () => {
         const r = run.current;
         if (!client || !r || r.status !== 'active') return r;
-        const send = () => rpc<SongRun>(client, 'song_run_answer', { p_run: r.id, p_q: q, p_correct: correct });
+        const send = () => rpc<SongRun>(client, `${kind}_run_answer`, { p_run: r.id, p_q: q, p_correct: correct });
         try {
           run.current = await send();
         } catch (e) {
@@ -117,7 +121,7 @@ export function useSongRun() {
       queue.current = p.catch(() => undefined);
       return p;
     },
-    [client],
+    [client, kind],
   );
 
   const finish = useCallback(async (): Promise<SongRun | null> => {
@@ -125,12 +129,12 @@ export function useSongRun() {
     const r = run.current;
     if (!client || !r) return r;
     try {
-      run.current = await rpc<SongRun>(client, 'song_run_finish', { p_run: r.id });
+      run.current = await rpc<SongRun>(client, `${kind}_run_finish`, { p_run: r.id });
     } catch {
       /* ignore */
     }
     return run.current;
-  }, [client]);
+  }, [client, kind]);
 
   return useMemo(() => ({ start, answer, finish, online: !!client }), [start, answer, finish, client]);
 }

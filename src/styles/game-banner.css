@@ -93,3 +93,13 @@
 .game-banner--songs small {
   color: #fce7f3;
 }
+.game-banner--scenes {
+  border-color: #b45309;
+  background: linear-gradient(120deg, #1c1305, #78350f 60%, #1e1b4b);
+}
+.game-banner--scenes strong {
+  color: #fde68a;
+}
+.game-banner--scenes small {
+  color: #fef3c7;
+}

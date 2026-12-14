@@ -125,6 +125,9 @@ export function Layout() {
               <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/canciones')}>
                 🎵 Sing &amp; Learn
               </button>
+              <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/escenas')}>
+                🎬 Scene Practice
+              </button>
               <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/ia')}>
                 🤖 AI tutor
               </button>
