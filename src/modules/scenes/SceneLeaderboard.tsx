@@ -4,6 +4,7 @@ import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
 import { SongApiError, sceneLeaderboard, useOnlineClient, type SceneBoardRow } from './api';
 import { SCENE_GENRES as GENRES, type SceneGenre as Genre } from './difficulty';
+import { PlayerLink } from '../profile/PlayerLink';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
@@ -78,7 +79,7 @@ export function SceneLeaderboard({ level, onLevel, initialGenre = 'all', refresh
               <tr key={`${r.rank}-${r.username}`} className={r.is_me ? 'me' : ''}>
                 <td>{MEDALS[r.rank - 1] ?? r.rank}</td>
                 <td>
-                  {r.username}
+                  <PlayerLink name={r.username} />
                   {r.is_me && ' (you)'}
                 </td>
                 <td>{r.score.toLocaleString('en')}</td>

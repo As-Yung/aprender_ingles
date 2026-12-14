@@ -146,6 +146,9 @@ function LayoutInner() {
                   🛡️ Admin
                 </button>
               )}
+              <button className="menu__item" type="button" role="menuitem" onClick={() => navigate(`/perfil/${encodeURIComponent(username)}`)}>
+                👤 My profile
+              </button>
               <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/premios')}>
                 🎁 Rewards
               </button>

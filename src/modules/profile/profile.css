@@ -1,0 +1,257 @@
+/* Player profiles (/perfil/:username). Reuses the rewards look (rw-*) and design tokens. */
+.pf-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--pf-a), var(--pf-b)), var(--surface);
+  background-blend-mode: normal;
+}
+.pf-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, var(--surface) 92%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.pf-hero > * {
+  position: relative;
+  z-index: 1;
+}
+.pf-hero__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+.pf-hero__who {
+  flex: 1 1 220px;
+}
+.pf-hero h1 {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.pf-lock {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+.pf-goal {
+  margin: 6px 0 0;
+}
+.pf-bio {
+  margin: 14px 0 4px;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.pf-level {
+  margin-top: 10px;
+}
+
+/* Banner colours (only gradients: text stays on the surface colour). */
+.pf-banner--ocean { --pf-a: #2563eb55; --pf-b: #2dd4bf40; }
+.pf-banner--sunset { --pf-a: #f9731655; --pf-b: #ec489940; }
+.pf-banner--forest { --pf-a: #16a34a55; --pf-b: #84cc1640; }
+.pf-banner--grape { --pf-a: #7c3aed55; --pf-b: #c084fc40; }
+.pf-banner--candy { --pf-a: #ec489955; --pf-b: #fde04740; }
+.pf-banner--night { --pf-a: #1e1b4b99; --pf-b: #33415580; }
+.pf-banner--gold { --pf-a: #ca8a0466; --pf-b: #f59e0b40; }
+.pf-banner--mint { --pf-a: #10b98155; --pf-b: #a7f3d040; }
+
+.pf-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+}
+.pf-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.pf-stats--inline .pf-stat {
+  background: var(--surface-2);
+}
+
+.pf-ranked {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.pf-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.pf-rank__tier {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.pf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pf-showcase {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.pf-showcase figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 96px;
+  text-align: center;
+}
+.pf-pick {
+  padding: 6px;
+  border-radius: var(--radius);
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.pf-pick.is-selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.pf-pick:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pf-badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.pf-badges li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  text-align: center;
+}
+.pf-badges__icon {
+  font-size: 1.8rem;
+}
+
+.pf-matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pf-match {
+  display: grid;
+  grid-template-columns: 86px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border-left: 4px solid var(--border-strong);
+}
+.pf-match--win { border-left-color: var(--ok); }
+.pf-match--loss { border-left-color: var(--bad); }
+.pf-match__res {
+  font-weight: 700;
+}
+.pf-match__delta {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.pf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.pf-field__label {
+  font-weight: 700;
+  padding: 0;
+}
+.pf-field textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+.pf-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pf-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: linear-gradient(135deg, var(--pf-a), var(--pf-b)), var(--surface);
+  cursor: pointer;
+}
+.pf-swatch.is-selected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.pf-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.pf-toggle input {
+  margin-top: 4px;
+  width: 18px;
+  height: 18px;
+}
+.pf-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pf-empty {
+  text-align: center;
+}
+.pf-empty__icon {
+  font-size: 2.6rem;
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .pf-match {
+    grid-template-columns: 1fr auto;
+  }
+  .pf-match__res {
+    grid-column: 1 / -1;
+  }
+}

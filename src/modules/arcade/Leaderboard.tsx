@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
 import { ArcadeError, leaderboardPve, leaderboardPvp, useOnlineClient, type PveRow, type PvpRow } from './api';
+import { PlayerLink } from '../profile/PlayerLink';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
@@ -92,7 +93,9 @@ export function Leaderboard({
               ? (rows as PveRow[]).map((r) => (
                   <tr key={`${r.rank}-${r.username}`} className={r.is_me ? 'me' : ''}>
                     <td>{MEDALS[r.rank - 1] ?? r.rank}</td>
-                    <td>{r.username}</td>
+                    <td>
+                      <PlayerLink name={r.username} />
+                    </td>
                     <td>{r.score.toLocaleString('en')}</td>
                     <td>
                       {r.correct}/{r.answered}
@@ -103,7 +106,9 @@ export function Leaderboard({
               : (rows as PvpRow[]).map((r) => (
                   <tr key={`${r.rank}-${r.username}`} className={r.is_me ? 'me' : ''}>
                     <td>{MEDALS[r.rank - 1] ?? r.rank}</td>
-                    <td>{r.username}</td>
+                    <td>
+                      <PlayerLink name={r.username} />
+                    </td>
                     <td>{r.rating}</td>
                     <td>{r.wins}</td>
                     <td>{r.losses}</td>

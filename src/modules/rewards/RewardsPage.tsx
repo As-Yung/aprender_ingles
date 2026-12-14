@@ -29,6 +29,7 @@ import {
 import { useRewards } from './RewardsContext';
 import { Sticker } from './Sticker';
 import './rewards.css';
+import { PlayerLink } from '../profile/PlayerLink';
 
 type Tab = 'today' | 'achievements' | 'collection' | 'shop' | 'style' | 'league';
 
@@ -497,7 +498,7 @@ function League() {
               <FramedAvatar name={r.username} frame={r.frame} size={34} />
               <span className="rw-league__who">
                 <strong>
-                  {r.username}
+                  <PlayerLink name={r.username} />
                   {r.is_me && ' (you)'}
                 </strong>
                 <small className="muted">

@@ -43,6 +43,7 @@ import { emoteInfo, useEmotes } from './emotes';
 import { isPlacement, PLACEMENT_GAMES, rankFor } from './tiers';
 import './pvp.css';
 import { StickerBar } from '../rewards/StickerBar';
+import { PlayerLink } from '../profile/PlayerLink';
 
 const MODES: { id: PvpMode; label: string; emoji: string; noun: string }[] = [
   { id: 'song', label: 'Songs', emoji: '🎵', noun: 'song' },
@@ -370,7 +371,7 @@ function Lobby({ client, mode, onMode, onMatch }: { client: SupabaseClient; mode
                 <tr key={`${r.rank}-${r.username}`} className={r.is_me ? 'me' : ''}>
                   <td>{['🥇', '🥈', '🥉'][r.rank - 1] ?? r.rank}</td>
                   <td>
-                    {r.username}
+                    <PlayerLink name={r.username} />
                     {r.is_me && ' (you)'}
                   </td>
                   <td>{isPlacement(r.games) ? '🎯 Placement' : rankFor(r.rating).label}</td>
@@ -423,7 +424,7 @@ function HistoryRow({ m }: { m: PvpMatch }) {
     <li className={`pvp-history__row is-${res}`}>
       <b>{res === 'win' ? '✅ Win' : res === 'loss' ? '❌ Loss' : '🤝 Draw'}</b>
       <span>
-        vs {rival.name} · {you.score}–{rival.score}
+        vs <PlayerLink name={rival.name} /> · {you.score}–{rival.score}
       </span>
       <span className="muted small">{itemTitle(m)}</span>
       {you.delta !== null && <span className={you.delta >= 0 ? 'pvp-up' : 'pvp-down'}>{you.delta >= 0 ? `+${you.delta}` : you.delta}</span>}
@@ -517,7 +518,7 @@ function MatchView({ client, me, initial, onExit }: { client: SupabaseClient; me
         <span className="pvp-vs__x" aria-hidden="true">
           VS
         </span>
-        <PlayerCard side={rival} label={rival.name} leading={rival.score > you.score} rival idle={rivalIdle} />
+        <PlayerCard side={rival} label={rival.name} profile leading={rival.score > you.score} rival idle={rivalIdle} />
       </div>
       <div className="pvp-bubbles" aria-live="polite">
         {bubbles.map((b) => {
@@ -598,13 +599,13 @@ function MatchView({ client, me, initial, onExit }: { client: SupabaseClient; me
   );
 }
 
-function PlayerCard({ side, label, leading, rival, idle }: { side: ReturnType<typeof sides>['me']; label: string; leading: boolean; rival?: boolean; idle?: boolean }) {
+function PlayerCard({ side, label, profile, leading, rival, idle }: { side: ReturnType<typeof sides>['me']; label: string; profile?: boolean; leading: boolean; rival?: boolean; idle?: boolean }) {
   const pct = side.gaps ? Math.round((side.answered / side.gaps) * 100) : 0;
   const status = side.done ? '🏁 Finished' : side.gaps === null ? (rival ? '⏳ Getting ready…' : 'Press “Start the battle”') : idle ? '💤 Not answering…' : `✍️ ${side.answered}/${side.gaps}`;
   return (
     <div className={`pvp-player${leading ? ' is-leading' : ''}${rival ? ' is-rival' : ''}`}>
       <p className="pvp-player__name">
-        {label} <span className="muted small">{rankFor(side.rating).tier.emoji} {side.rating}</span>
+        {profile ? <PlayerLink name={label} newTab /> : label} <span className="muted small">{rankFor(side.rating).tier.emoji} {side.rating}</span>
       </p>
       <p className="pvp-player__score">
         ⭐ {side.score}
@@ -655,7 +656,9 @@ function ResultCard({ match, me, onHide, onExit }: { match: PvpMatch; me: string
           </div>
           <div className="stat">
             <strong>{rival.score}</strong>
-            <span>{rival.name}</span>
+            <span>
+              <PlayerLink name={rival.name} />
+            </span>
           </div>
           <div className="stat">
             <strong className={delta >= 0 ? 'pvp-up' : 'pvp-down'}>{delta >= 0 ? `+${delta}` : delta}</strong>
