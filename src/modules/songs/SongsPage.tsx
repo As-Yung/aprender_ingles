@@ -386,7 +386,7 @@ function AnySong() {
             disabled={!ytId}
             onClick={() =>
               navigate(
-                `/canciones/libre?${new URLSearchParams({ lrc: String(picked.id), yt: ytId ?? '', g: genre, t: picked.trackName.slice(0, 100), a: picked.artistName.slice(0, 100), d: String(Math.round(picked.duration)) })}`,
+                `/canciones/libre?${new URLSearchParams({ lrc: String(picked.id), yt: ytId ?? '', g: genre, t: picked.trackName.slice(0, 100), a: picked.artistName.slice(0, 100), d: String(Math.round(picked.duration)), ...(video && video.id === ytId ? { vd: String(Math.round(video.duration)) } : {}) })}`,
               )
             }
           >

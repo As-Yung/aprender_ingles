@@ -167,6 +167,48 @@ describe('Sing & Learn', () => {
     expect(container.textContent).toContain('6:06');
     expect(input.value).toBe('Adele Hello');
     expect((byText('button', 'Practice this song') as HTMLButtonElement).disabled).toBe(false);
+    // The video length travels to the player, so it can warn about intros.
+    await click(byText('button', 'Practice this song'));
+    await settle(100);
+    expect(container.textContent).not.toContain("This song doesn't exist");
+    expect(container.textContent).toContain('Hello');
+  });
+
+  it('"Any song": a longer official video waits for one tap, then the lyrics follow the video', async () => {
+    localStorage.setItem('songs.level', JSON.stringify('a1'));
+    render('/canciones/libre?lrc=1&yt=YQHsXMglC9A&g=pop&t=Hello&a=Adele&d=14&vd=60');
+    await settle(100);
+    await click(byText('button', 'Start'));
+    await settle();
+    // 30 s longer than the lyrics (0:30 min. length) → warning, and no pause at gaps while out of sync (intro).
+    expect(container.textContent).toContain('30 s longer');
+    fake.time = 20;
+    await settle(250);
+    expect(fake.pauses).toBe(0);
+
+    // The singing starts at 0:30 → one tap moves the lyrics +29 s (first line is at 0:01).
+    fake.time = 30;
+    await click(byText('button', 'The singing starts now'));
+    expect(container.textContent).toContain('+29.00s');
+    expect(container.querySelector('.sg-sync-tip')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('songs.offsets') ?? '{}')['libre-1-YQHsXMglC9A']).toBe(29);
+
+    // Now gaps pause again, in the right place.
+    fake.time = 29 + 13.9;
+    await settle(250);
+    expect(fake.pauses).toBeGreaterThan(0);
+    expect(container.querySelector('.sg-answer.is-waiting')).toBeTruthy();
+
+    // While paused, tapping a line does nothing (it would sync to the wrong moment)…
+    await click(container.querySelectorAll('.sg-line')[2]);
+    expect(container.textContent).toContain('+29.00s');
+    // …while playing, tapping the line you hear syncs to it (line 3 starts at 0:07).
+    fake.playing = true;
+    fake.time = 50;
+    await click(container.querySelectorAll('.sg-line')[2]);
+    expect(container.textContent).toContain('+43.00s');
+    await click(byText('button', 'reset'));
+    expect(container.textContent).toContain('0.00s');
   });
 
   it('shows a friendly message for an unknown song', async () => {

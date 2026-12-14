@@ -21,6 +21,8 @@ export interface Song {
   lrclibId: number;
   /** Seconds (from the LRCLIB record, ≈ video length). */
   duration: number;
+  /** "Any song" only: length of the pasted YouTube video, to warn about intros/outros. */
+  videoDuration?: number;
   explicit?: boolean;
   /** Tech / IoT flavoured lyrics (bonus vocabulary). */
   tech?: boolean;
