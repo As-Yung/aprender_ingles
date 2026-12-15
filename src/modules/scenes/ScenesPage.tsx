@@ -364,6 +364,15 @@ function YourVideo() {
             <li>Select all the lines of the transcript (with their times) and copy them.</li>
             <li>Paste them here. An .srt or .vtt subtitle file works too.</li>
           </ol>
+          <p className="callout small">
+            📱 <b>On a phone?</b> The YouTube app doesn't let you copy the transcript. Open youtube.com in your phone's browser, turn on <b>Desktop site</b> in the
+            browser menu (⋮ or Aa), then follow the same steps: <b>…more</b> → <b>Show transcript</b>, long-press the first line and drag to the last one to select
+            them, and copy. It's easier on a computer.
+          </p>
+          <Es
+            block
+            text="¿Desde el celular? La app de YouTube no deja copiar la transcripción. Abre youtube.com en el navegador del celular, activa 'Sitio de escritorio' (o 'Versión para computador') en el menú del navegador (⋮ en Chrome, Aa en Safari) y sigue los mismos pasos: '…más' → 'Mostrar transcripción', mantén presionada la primera línea, arrastra hasta la última y copia. En un computador es más fácil."
+          />
           <Es
             block
             text="En YouTube (computador): abre el video, haz clic en '…más' debajo del video y luego en 'Mostrar transcripción'. Selecciona todas las líneas con sus tiempos, cópialas y pégalas aquí. Si la transcripción sale en español, cambia el idioma de YouTube a inglés o usa un archivo .srt en inglés."
