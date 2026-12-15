@@ -5,7 +5,7 @@ import { review as srsReview, type SrsCard } from '../srs/leitner';
 import { applyAnswer } from './misses';
 import { bumpStreak, currentStreak, previousDay } from './streak';
 import { LocalProgressRepository, SupabaseProgressRepository } from './repositories';
-import { emptyProgress, type ProgressData, type ProgressRepository } from './types';
+import { emptyProgress, type MediaLevel, type ProgressData, type ProgressRepository } from './types';
 
 interface ProgressState {
   data: ProgressData;
@@ -16,6 +16,8 @@ interface ProgressState {
   recordAnswer: (wordKey: string, correct: boolean) => void;
   /** Counts any finished activity (songs, scenes, games…) towards the day streak. */
   recordActivity: () => void;
+  /** Saves the accuracy (0..100) of a finished song or scene, keeping the best per level. */
+  recordMedia: (kind: 'song' | 'scene', id: string, level: MediaLevel, accuracy: number) => void;
   /** A streak freeze covered the missed days: the streak continues as if yesterday was active. */
   keepStreak: () => void;
 }
@@ -141,6 +143,18 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const recordActivity = useCallback(() => update(withActivity), [update]);
 
+  const recordMedia = useCallback(
+    (kind: 'song' | 'scene', id: string, level: MediaLevel, accuracy: number) =>
+      update((d) => {
+        const key = `${kind}:${id}`;
+        const pct = Math.max(0, Math.min(100, Math.round(accuracy)));
+        const prev = d.media[key] ?? {};
+        if ((prev[level] ?? -1) >= pct) return d;
+        return { ...d, media: { ...d.media, [key]: { ...prev, [level]: pct } } };
+      }),
+    [update],
+  );
+
   const keepStreak = useCallback(
     () =>
       update((d) =>
@@ -152,8 +166,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const getCard = useCallback((wordKey: string) => data.srs[wordKey], [data]);
 
   const value = useMemo(
-    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity, keepStreak }),
-    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity, keepStreak],
+    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, keepStreak }),
+    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, keepStreak],
   );
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

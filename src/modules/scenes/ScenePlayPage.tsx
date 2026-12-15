@@ -49,7 +49,7 @@ export default function ScenePlayPage() {
 
 /** Plays one scene. With `duel`, it is one side of a ranked PvP match (level, seed and scoring come from the match). */
 export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding }) {
-  const { recordActivity } = useProgress();
+  const { recordActivity, recordMedia } = useProgress();
   const soloRun = useSceneRun();
   const run = duel?.run ?? soloRun;
   const [level, setLevelState] = useState<LevelId>(() => duel?.level ?? readSceneLevel());
@@ -187,7 +187,12 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
     setPhase('done');
     setBusy(false);
     recordActivity();
-  }, [run, recordActivity]);
+    // Best accuracy per level, used by the lesson exams (catalogue scenes only).
+    if (exercise && exercise.gaps.length) {
+      const ok = exercise.gaps.filter((g) => resultsRef.current[g.index]?.ok).length;
+      recordMedia('scene', scene.id, level, (ok / exercise.gaps.length) * 100);
+    }
+  }, [run, recordActivity, recordMedia, exercise, level, scene]);
 
   useEffect(() => {
     if (phase === 'playing' && ended && answeredAll) void finish();
