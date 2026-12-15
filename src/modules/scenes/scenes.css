@@ -53,3 +53,67 @@
 .sc-watch__where.is-in {
   color: var(--primary);
 }
+
+/* 🔗 Your own video */
+.sc-tap {
+  all: unset;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  border-radius: var(--radius, 8px);
+}
+.sc-tap:hover {
+  color: var(--primary);
+}
+.sc-tap:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.sc-sync p {
+  margin: 0 0 0.35rem;
+}
+.sc-any textarea {
+  width: 100%;
+  min-height: 9rem;
+  font-family: inherit;
+}
+.sc-any__steps {
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.25rem;
+}
+.sc-pick {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  max-height: 22rem;
+  overflow-y: auto;
+  border: 1px solid var(--border, #333);
+  border-radius: var(--radius, 8px);
+}
+.sc-pick li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--border, #333);
+}
+.sc-pick li.is-in {
+  background: var(--primary-soft);
+}
+.sc-pick li.is-intro {
+  opacity: 0.6;
+}
+.sc-pick__t {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.2rem;
+  color: var(--muted, #999);
+}
+.sc-pick__text {
+  flex: 1;
+}
+.sc-pick__btns {
+  display: flex;
+  gap: 0.25rem;
+  white-space: nowrap;
+}

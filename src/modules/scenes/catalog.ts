@@ -731,6 +731,8 @@ export const sceneLength = (s: Scene) => Math.round(s.end - s.start);
 
 const statCache = new Map<string, SceneStats>();
 export function sceneStats(s: Scene): SceneStats {
+  // "libre" = the learner's own video: it changes, so it is never cached.
+  if (s.id === 'libre') return analyzeScene(s.lines, s.end);
   let st = statCache.get(s.id);
   if (!st) {
     st = analyzeScene(s.lines, s.end);
@@ -741,6 +743,7 @@ export function sceneStats(s: Scene): SceneStats {
 
 const cache = new Map<string, SceneDifficulty>();
 export function sceneDifficulty(s: Scene): SceneDifficulty {
+  if (s.id === 'libre') return scoreScene(sceneStats(s), s.genre, { accent: s.accent, overlap: s.overlap, idioms: s.phrases.length });
   let d = cache.get(s.id);
   if (!d) {
     d = scoreScene(sceneStats(s), s.genre, { accent: s.accent, overlap: s.overlap, idioms: s.phrases.length });
