@@ -73,13 +73,16 @@ export default function TopicPage() {
       <Suspense fallback={<Loading />}>
         <Section key={`${topicKey}/${mod.id}`} level={level} topic={topic} topicKey={topicKey} onComplete={onComplete} />
       </Suspense>
-      {next && (
-        <div className="next-section">
+      <div className="next-section">
+        {next && (
           <Link className="btn" to={`/nivel/${level.id}/${topic.id}/${next.id}`}>
             Next: {next.emoji} {next.label} ➜
           </Link>
-        </div>
-      )}
+        )}
+        <Link className="btn btn--ghost" to={`/examenes/${level.id}/${topic.id}`}>
+          📝 {progress.examen?.completed ? `Exam passed 🏅 ${progress.examen.score ?? ''}%` : 'Lesson exam'}
+        </Link>
+      </div>
     </div>
   );
 }

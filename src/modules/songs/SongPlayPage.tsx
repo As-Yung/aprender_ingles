@@ -72,7 +72,7 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
   const { session } = useAuth();
   const location = useLocation();
   const spotify = useSpotify();
-  const { recordActivity } = useProgress();
+  const { recordActivity, recordMedia } = useProgress();
   const soloRun = useSongRun();
   const run = duel?.run ?? soloRun;
 
@@ -246,7 +246,12 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
     setPhase('done');
     setBusy(false);
     recordActivity();
-  }, [run, recordActivity]);
+    // Best accuracy per level, used by the lesson exams (catalogue songs only).
+    if (ranked && exercise && exercise.gaps.length) {
+      const ok = exercise.gaps.filter((g) => resultsRef.current[g.index]?.ok).length;
+      recordMedia('song', song.id, level, (ok / exercise.gaps.length) * 100);
+    }
+  }, [run, recordActivity, recordMedia, exercise, level, song, ranked]);
 
   // Song over and everything answered → results.
   useEffect(() => {

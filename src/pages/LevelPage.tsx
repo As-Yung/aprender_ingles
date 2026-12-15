@@ -38,7 +38,9 @@ export default function LevelPage() {
       </section>
       <div className="topic-grid">
         {level.topics.map((t) => {
-          const done = Object.values(data.topics[`${level.id}/${t.id}`] ?? {}).filter((s) => s.completed).length;
+          const sections = data.topics[`${level.id}/${t.id}`] ?? {};
+          const done = MODULES.filter((m) => sections[m.id]?.completed).length;
+          const exam = sections.examen;
           return (
             <Link key={t.id} className={`topic-card${done >= MODULES.length ? ' is-done' : ''}`} to={`/nivel/${level.id}/${t.id}`}>
               <span className="topic-card__emoji" aria-hidden="true">
@@ -52,6 +54,7 @@ export default function LevelPage() {
               </div>
               <small className="muted">
                 {done}/{MODULES.length} sections
+                {exam?.completed && ` · 🏅 exam ${exam.score ?? ''}%`}
               </small>
             </Link>
           );

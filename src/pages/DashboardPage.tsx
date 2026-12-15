@@ -47,7 +47,7 @@ export default function DashboardPage() {
   const pct = (lv: Level) => {
     const total = lv.topics.length * MODULES.length;
     const done = lv.topics.reduce(
-      (acc, t) => acc + Object.values(data.topics[`${lv.id}/${t.id}`] ?? {}).filter((s) => s.completed).length,
+      (acc, t) => acc + MODULES.filter((m) => data.topics[`${lv.id}/${t.id}`]?.[m.id]?.completed).length,
       0,
     );
     return total ? Math.round((done / total) * 100) : 0;
@@ -68,7 +68,7 @@ export default function DashboardPage() {
     const level = levels.find((l) => l.id === levelId);
     const topic = level?.topics.find((t) => t.id === topicId);
     if (!level || !topic) return null;
-    const done = Object.values(data.topics[best.key] ?? {}).filter((s) => s.completed).length;
+    const done = MODULES.filter((m) => data.topics[best.key]?.[m.id]?.completed).length;
     return { level, topic, done };
   }, [data.topics, levels]);
 
@@ -209,6 +209,15 @@ export default function DashboardPage() {
                   </span>
                 </Link>
               )}
+              <Link to="/examenes" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  📝
+                </span>
+                <span>
+                  <strong>Lesson exams</strong>
+                  <small>Pass a song, a scene, the games and the vocabulary of each lesson, then the final test.</small>
+                </span>
+              </Link>
               <button type="button" className="action-card" onClick={() => selectTab('games')}>
                 <span className="action-card__icon" aria-hidden="true">
                   🎮
@@ -285,7 +294,7 @@ export default function DashboardPage() {
             {resumeCard}
             <p className="muted panel-intro">
               Pick a level. Every topic has visual cards, notes, vocabulary, a hands-on lab, practice games, a dialogue, guided reading, dictation
-              and a self-check.
+              and a self-check. Finish each lesson by passing its <Link to="/examenes">📝 exam</Link>.
             </p>
             {levelGrid}
           </>
