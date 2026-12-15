@@ -1,5 +1,6 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { coreB2 } from './core/b2';
 import { techB2 } from './tech/b2';
 import { secAiB2 } from './tech/secai-b';
 import { dataB2 } from './tech/data-b';
@@ -234,6 +235,7 @@ const b2: Level = {
         q('¿Cuál NO puede pasarse a pasiva?', ['They sent the email.', 'She arrived late.', 'He wrote the code.', 'We fixed the bug.'], 1, '“arrive” es intransitivo: no tiene objeto.'),
       ],
     },
+    ...coreB2,
     techB2,
     secAiB2,
     dataB2,

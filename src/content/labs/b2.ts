@@ -1,6 +1,7 @@
 import { q } from '../helpers';
 import { chat, fix, flow } from './helpers';
 import type { LevelLabs } from './types';
+import { coreLabsB2 } from './core/b2';
 
 const b2: LevelLabs = {
   conditionals: {
@@ -227,6 +228,7 @@ const b2: LevelLabs = {
       ],
     },
   },
+  ...coreLabsB2,
 };
 
 export default b2;

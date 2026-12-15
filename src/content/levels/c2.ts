@@ -1,5 +1,6 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { coreC2 } from './core/c2';
 import { techC2 } from './tech/c2';
 import { secAiC2 } from './tech/secai-c';
 import { dataC2 } from './tech/data-c';
@@ -233,6 +234,7 @@ const c2: Level = {
         q('___ these limitations, the study offers valuable insights.', ['Notwithstanding', 'Hence', 'Whereas', 'Moreover'], 0),
       ],
     },
+    ...coreC2,
     techC2,
     secAiC2,
     dataC2,

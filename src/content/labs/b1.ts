@@ -1,6 +1,7 @@
 import { q } from '../helpers';
 import { chat, fix, flow } from './helpers';
 import type { LevelLabs } from './types';
+import { coreLabsB1 } from './core/b1';
 
 const b1: LevelLabs = {
   'travel-future': {
@@ -227,6 +228,7 @@ const b1: LevelLabs = {
       ],
     },
   },
+  ...coreLabsB1,
 };
 
 export default b1;

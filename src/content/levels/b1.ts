@@ -1,5 +1,6 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { coreB1 } from './core/b1';
 import { techB1 } from './tech/b1';
 import { secAiB1 } from './tech/secai-b';
 import { dataB1 } from './tech/data-b';
@@ -229,6 +230,7 @@ const b1: Level = {
         q('— Is lunch ready? — Yes, I’ve ___ made it.', ['yet', 'just', 'ever', 'for'], 1),
       ],
     },
+    ...coreB1,
     techB1,
     secAiB1,
     dataB1,

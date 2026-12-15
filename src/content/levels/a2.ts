@@ -1,5 +1,6 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { coreA2 } from './core/a2';
 import { techA2 } from './tech/a2';
 import { secAiA2 } from './tech/secai-a';
 import { dataA2 } from './tech/data-a';
@@ -228,6 +229,7 @@ const a2: Level = {
         q('Pides la cuenta:', ['Give me the count.', 'Could we have the bill, please?', 'I want the account.', 'The check me, please.'], 1),
       ],
     },
+    ...coreA2,
     techA2,
     secAiA2,
     dataA2,

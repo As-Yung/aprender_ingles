@@ -1,6 +1,7 @@
 import { q } from '../helpers';
 import { chat, fix, flow } from './helpers';
 import type { LevelLabs } from './types';
+import { coreLabsC1 } from './core/c1';
 
 const c1: LevelLabs = {
   'debating-hedging': {
@@ -227,6 +228,7 @@ const c1: LevelLabs = {
       ],
     },
   },
+  ...coreLabsC1,
 };
 
 export default c1;

@@ -1,5 +1,6 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { coreC1 } from './core/c1';
 import { techC1 } from './tech/c1';
 import { secAiC1 } from './tech/secai-c';
 import { dataC1 } from './tech/data-c';
@@ -231,6 +232,7 @@ const c1: Level = {
         q('Under no circumstances ___ leave the door open.', ['you should', 'should you', 'you must to', 'must you to'], 1),
       ],
     },
+    ...coreC1,
     techC1,
     secAiC1,
     dataC1,

@@ -1,5 +1,6 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { coreA1 } from './core/a1';
 import { techA1 } from './tech/a1';
 import { secAiA1 } from './tech/secai-a';
 import { dataA1 } from './tech/data-a';
@@ -258,6 +259,7 @@ const a1: Level = {
         q('He ___ late.', ['never is', 'is never', 'never be', 'nevers is'], 1, 'Con “to be” el adverbio va después.'),
       ],
     },
+    ...coreA1,
     techA1,
     secAiA1,
     dataA1,
