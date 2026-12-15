@@ -10,6 +10,8 @@ export interface MusicPlayer {
   /** Current position in seconds (synchronous: last known value). */
   time(): number;
   playing(): boolean;
+  /** Length of what is playing, in seconds (YouTube only; 0 while unknown). */
+  duration?(): number;
   /** Playback speed (YouTube only: 0.75 = slower, for hard lines). */
   setRate?(rate: number): void;
   /**
@@ -36,6 +38,7 @@ interface YTPlayer {
   seekTo(s: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
   getPlayerState(): number;
+  getDuration?(): number;
   setPlaybackRate?(rate: number): void;
   loadModule?(name: string): void;
   unloadModule?(name: string): void;
@@ -146,6 +149,13 @@ export async function createYouTubePlayer(host: HTMLElement, videoId: string, ev
       }
     },
     playing: () => isPlaying,
+    duration: () => {
+      try {
+        return p.getDuration?.() ?? 0;
+      } catch {
+        return 0;
+      }
+    },
     setRate: (r) => p.setPlaybackRate?.(r),
     setCaptions: (on) => {
       wantCaptions = on;

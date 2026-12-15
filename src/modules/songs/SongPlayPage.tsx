@@ -92,6 +92,10 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
   const [delay, setDelayState] = useState(() => readOffset(offsetKey));
   const [synced, setSynced] = useState(() => readOffset(offsetKey) !== 0);
   const [syncNote, setSyncNote] = useState('');
+  /** "Lyrics out of time" mode: the music keeps playing (no stops at gaps) until the user taps the line they hear. */
+  const [resyncing, setResyncing] = useState(false);
+  /** Real length of the YouTube video, read from the player (catalogue songs can still differ from the lyrics). */
+  const [videoLen, setVideoLen] = useState(0);
   const [typed, setTyped] = useState('');
   const [flash, setFlash] = useState<Result | null>(null);
   const [final, setFinal] = useState<SongRun | null>(null);
@@ -126,20 +130,47 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
     setDelayState(r);
     delayRef.current = r;
     setSynced(true);
+    setResyncing(false);
   };
 
   // The video is longer/shorter than the synced lyrics (intro, outro, a different cut) → the user must sync once.
-  const lengthGap = song.videoDuration ? song.videoDuration - song.duration : 0;
+  // Pasted videos bring their length in the link; for catalogue songs it is read from the player once it plays.
+  const knownVideoLen = song.videoDuration ?? (source === 'youtube' ? videoLen : 0);
+  const lengthGap = knownVideoLen ? knownVideoLen - song.duration : 0;
   const needsSync = Math.abs(lengthGap) > 3;
   const holdGapsRef = useRef(false);
-  holdGapsRef.current = needsSync && !synced;
+  holdGapsRef.current = (needsSync && !synced) || resyncing;
+
+  // Read the real video length as soon as it plays (YouTube knows it only after loading).
+  useEffect(() => {
+    if (!playing || source !== 'youtube' || song.videoDuration || videoLen) return;
+    const d = player.current?.duration?.() ?? 0;
+    if (d > 0) setVideoLen(Math.round(d));
+  }, [playing, source, song.videoDuration, videoLen]);
+
+  /** "Lyrics out of time?": keep the music going (no stops at gaps) until the user taps the line they hear. */
+  const startResync = () => {
+    const p = player.current;
+    if (!p || phase !== 'playing') return;
+    setResyncing(true);
+    setWaiting(false);
+    setFlash(null);
+    if (!p.playing()) {
+      setEnded(false);
+      p.play();
+    }
+  };
 
   /** "Tap the line you hear": the tapped line starts now, so the lyrics jump into place in one tap. */
   const syncToLine = (i: number) => {
     const p = player.current;
     const line = exercise?.lines[i];
-    // Only while the song plays: a paused player would give the wrong moment.
-    if (!p || !line || !p.playing()) return;
+    if (!p || !line) return;
+    // A paused player would give the wrong moment: play again and wait for the tap on the line they hear.
+    if (!p.playing()) {
+      startResync();
+      return;
+    }
     const d = p.time() - line.t;
     setDelay(d);
     setCurrent(i);
@@ -545,7 +576,19 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
                 <span style={{ width: `${total ? (Object.keys(results).length / total) * 100 : 0}%` }} />
               </div>
             </div>
-            {needsSync && !synced ? (
+            {resyncing ? (
+              <div className="callout sg-sync-tip">
+                <p>
+                  🎧 Listen… <b>when you hear a line, tap it</b> and the lyrics will follow the music. The song won't stop for gaps until you tap.
+                </p>
+                <Es block text="Escucha y, cuando oigas una línea, tócala: la letra se acomoda a la música. No se detiene en los espacios hasta que toques." />
+                {exercise.lines[0] && current < 1 && (
+                  <button type="button" className="btn btn--small" onClick={() => syncToLine(0)}>
+                    🎤 The singing starts now
+                  </button>
+                )}
+              </div>
+            ) : needsSync && !synced ? (
               <div className="callout sg-sync-tip">
                 <p>
                   ⚠️ This video is <b>{Math.round(Math.abs(lengthGap))} s {lengthGap > 0 ? 'longer' : 'shorter'}</b> than the lyrics (an intro, an outro or
@@ -563,7 +606,12 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
               </div>
             ) : (
               <p className="muted small sg-sync-hint">
-                {syncNote || 'Out of sync? Tap the line you are hearing right now.'}
+                {syncNote || 'Out of sync? Tap the line you are hearing right now.'}{' '}
+                {!syncNote && (
+                  <button type="button" className="link-btn" onClick={startResync}>
+                    🔧 Lyrics out of time? Fix it
+                  </button>
+                )}
               </p>
             )}
             <ol className="sg-lyrics" ref={lyricsBox} aria-label="Lyrics (tap the line you hear to sync)">
