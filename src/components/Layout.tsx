@@ -4,6 +4,7 @@ import { config } from '../config/env';
 import { useAuth } from '../core/auth/AuthContext';
 import { SPANISH_HELP_LABEL, setSpanishHelp, useSpanishHelp, type SpanishHelp } from '../core/i18n/spanishHelp';
 import { isMastered } from '../core/progress/misses';
+import { isDue } from '../core/srs/leitner';
 import { currentStreak, practisedToday } from '../core/progress/streak';
 import { useProgress } from '../core/progress/ProgressContext';
 import { AskAiPanel } from '../modules/ai-tutor/AskAiPanel';
@@ -39,6 +40,7 @@ function LayoutInner() {
   const spanish = useSpanishHelp();
   const menuRef = useRef<HTMLDetailsElement>(null);
   const bugs = Object.values(data.misses).filter((r) => !isMastered(r)).length;
+  const dueWords = Object.values(data.srs).filter((c) => isDue(c)).length;
 
   // Close the account menu and scroll to the top on every navigation.
   useEffect(() => {
@@ -55,6 +57,7 @@ function LayoutInner() {
     { to: '/pvp', icon: '⚔️', label: 'PvP' },
     { to: '/duelo', icon: '🤺', label: 'Duel' },
     { to: '/repaso', icon: '🐛', label: 'Bug Hunt', badge: bugs, tab: true },
+    { to: '/palabras', icon: '🧠', label: 'Words', badge: dueWords },
     { to: '/voz', icon: '🔊', label: 'Voice' },
   ];
   const streak = currentStreak(data.streak);

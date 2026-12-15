@@ -7,6 +7,7 @@ import { useProgress } from '../core/progress/ProgressContext';
 import { isMastered } from '../core/progress/misses';
 import { currentStreak, practisedToday } from '../core/progress/streak';
 import { isDue } from '../core/srs/leitner';
+import { vocabStats } from '../core/vocab/stats';
 import { BOSS_GAME, GAMES } from '../modules/arcade/engine';
 import { AiTutorSetup } from '../modules/ai-tutor/AiTutorPage';
 import { MODULES } from '../modules/registry';
@@ -53,6 +54,7 @@ export default function DashboardPage() {
     return total ? Math.round((done / total) * 100) : 0;
   };
   const dueWords = Object.values(data.srs).filter((c) => isDue(c)).length;
+  const learnedWords = vocabStats(data.srs).learned;
   const bugs = Object.values(data.misses).filter((r) => !isMastered(r)).length;
 
   // "Continue where you left off": the most recently touched topic.
@@ -156,14 +158,14 @@ export default function DashboardPage() {
             <strong>🔥 {streak}</strong>
             <span>{streak > 0 && !practisedToday(data.streak) ? 'practise today!' : 'day streak'}</span>
           </div>
-          <div className="stat">
-            <strong>🧠 {Object.keys(data.srs).length}</strong>
-            <span>words studied</span>
-          </div>
-          <button type="button" className="stat stat--link" onClick={() => selectTab('review')}>
+          <Link to="/palabras" className="stat stat--link">
+            <strong>🧠 {learnedWords}</strong>
+            <span>words learned</span>
+          </Link>
+          <Link to="/palabras" className="stat stat--link">
             <strong>🔁 {dueWords}</strong>
             <span>due today</span>
-          </button>
+          </Link>
           <button type="button" className="stat stat--link" onClick={() => selectTab('review')}>
             <strong>🐛 {bugs}</strong>
             <span>bugs to squash</span>
@@ -216,6 +218,17 @@ export default function DashboardPage() {
                 <span>
                   <strong>Lesson exams</strong>
                   <small>Pass a song, a scene, the games and the vocabulary of each lesson, then the final test.</small>
+                </span>
+              </Link>
+              <Link to="/palabras" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🧠
+                </span>
+                <span>
+                  <strong>Learn new words</strong>
+                  <small>
+                    {dueWords > 0 ? `${dueWords} words to review, then a new batch.` : 'Daily batches of new words with spaced review.'}
+                  </small>
                 </span>
               </Link>
               <button type="button" className="action-card" onClick={() => selectTab('games')}>
@@ -399,27 +412,15 @@ export default function DashboardPage() {
                 <small>Review the words you missed. Get them right 3 times in a row to squash them 💥.</small>
               </span>
             </Link>
-            {resume ? (
-              <Link to={`/nivel/${resume.level.id}/${resume.topic.id}/vocabulario`} className="action-card">
-                <span className="action-card__icon" aria-hidden="true">
-                  🧠
-                </span>
-                <span>
-                  <strong>Spaced repetition · {dueWords} due</strong>
-                  <small>Flashcards for “{resume.topic.title}”. Open Vocabulary › Review (SRS) in any topic.</small>
-                </span>
-              </Link>
-            ) : (
-              <button type="button" className="action-card" onClick={() => selectTab('lessons')}>
-                <span className="action-card__icon" aria-hidden="true">
-                  🧠
-                </span>
-                <span>
-                  <strong>Spaced repetition</strong>
-                  <small>Start a topic to get flashcards that come back right when you are about to forget them.</small>
-                </span>
-              </button>
-            )}
+            <Link to="/palabras" className="action-card">
+              <span className="action-card__icon" aria-hidden="true">
+                🧠
+              </span>
+              <span>
+                <strong>Words · {dueWords} due</strong>
+                <small>Learn new words in small batches and review them with spaced repetition. {learnedWords} learned so far.</small>
+              </span>
+            </Link>
             <Link to="/voz" className="game-banner game-banner--voice">
               <span className="game-banner__emoji" aria-hidden="true">
                 🔊

@@ -1,6 +1,6 @@
 import type { LevelId, Question, Topic } from '../../content/types';
 import type { MediaMap, ProgressData } from '../../core/progress/types';
-import type { SrsCard } from '../../core/srs/leitner';
+import { isLearned } from '../../core/srs/leitner';
 import { buildGaps, findGap, shuffle, type Rng } from '../practice/generators';
 import { MODULES } from '../registry';
 import { SCENES, sceneDifficulty, type Scene } from '../scenes/catalog';
@@ -35,8 +35,8 @@ export const MEDIA_CHOICES = 3;
 const ORDER: LevelId[] = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'];
 const rank = (l: LevelId) => ORDER.indexOf(l);
 
-/** A word counts as learned once its spaced-repetition card reaches box 3 (two right answers in a row). */
-export const isLearned = (card: SrsCard | undefined) => (card?.box ?? 0) >= 3;
+/** A word counts as learned once its spaced-repetition card reaches box 3 (shared with the Words section). */
+export { isLearned };
 
 /**
  * Picks the songs or scenes for one lesson: the ones rated at the lesson's level (or the closest

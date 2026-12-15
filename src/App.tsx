@@ -18,6 +18,7 @@ const DuelPage = lazy(() => import('./modules/vocab-duel/DuelPage'));
 const ArcadePage = lazy(() => import('./modules/arcade/ArcadePage'));
 const PlayPage = lazy(() => import('./modules/arcade/PlayPage'));
 const ReviewPage = lazy(() => import('./modules/review/ReviewPage'));
+const WordsPage = lazy(() => import('./modules/words/WordsPage'));
 const AiTutorPage = lazy(() => import('./modules/ai-tutor/AiTutorPage'));
 const SongsPage = lazy(() => import('./modules/songs/SongsPage'));
 const SongPlayPage = lazy(() => import('./modules/songs/SongPlayPage'));
@@ -67,6 +68,7 @@ export function App() {
                 <Route path="arcade" element={<ArcadePage />} />
                 <Route path="arcade/:gameId" element={<PlayPage />} />
                 <Route path="repaso" element={<ReviewPage />} />
+                <Route path="palabras" element={<WordsPage />} />
                 <Route path="ia" element={<AiTutorPage />} />
                 <Route path="canciones" element={<SongsPage />} />
                 <Route path="canciones/:songId" element={<SongPlayPage />} />
