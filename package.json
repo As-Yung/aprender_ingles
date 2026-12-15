@@ -18,29 +18,29 @@
     "seed:admin": "node scripts/seed-admin.mjs"
   },
   "dependencies": {
-    "@fontsource/atkinson-hyperlegible": "5.3.0",
-    "@fontsource/cabin-sketch": "5.3.0",
-    "@fontsource/jetbrains-mono": "5.3.0",
-    "@supabase/supabase-js": "2.119.2",
+    "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@fontsource/cabin-sketch": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@supabase/supabase-js": "2.120.0",
     "kokoro-js": "1.2.1",
-    "onnxruntime-common": "1.22.0-dev.20250409-89f8206ba4",
+    "onnxruntime-common": "1.31.1",
     "otpauth": "9.6.0",
     "pdfjs-dist": "6.5.438",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router-dom": "7.18.6"
+    "react-router-dom": "7.18.7"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@types/qrcode": "1.5.6",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "jsdom": "30.1.3",
     "typescript": "7.0.2",
-    "vite": "8.3.8",
-    "vitest": "5.1.1"
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "sharp": "file:./scripts/stubs/sharp",
