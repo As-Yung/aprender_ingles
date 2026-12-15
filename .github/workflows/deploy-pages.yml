@@ -66,7 +66,8 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          # Dominio propio (english.ragamesstudio.com): la web vive en la raíz "/".
+          BASE_PATH: /
           # Valores PÚBLICOS (Settings → Secrets and variables → Actions → Variables)
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
@@ -74,7 +75,10 @@ jobs:
           # Opcional: Client ID PÚBLICO de la app de Spotify (modo canciones con Spotify Premium)
           VITE_SPOTIFY_CLIENT_ID: ${{ vars.VITE_SPOTIFY_CLIENT_ID }}
       - name: Preparar sitio estático
-        run: touch dist/.nojekyll
+        run: |
+          touch dist/.nojekyll
+          # Le dice a GitHub Pages cuál es el dominio propio de la web.
+          echo "english.ragamesstudio.com" > dist/CNAME
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site

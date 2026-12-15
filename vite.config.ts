@@ -39,7 +39,7 @@ function securityHeadersPlugin(): Plugin {
 }
 
 export default defineConfig({
-  // En GitHub Pages el sitio vive en /<repo>/ ; el workflow define BASE_PATH.
+  // Producción: dominio propio english.ragamesstudio.com (raíz "/"); el workflow define BASE_PATH.
   base: process.env.BASE_PATH ?? '/',
   plugins: [react(), securityHeadersPlugin()],
   server: { host: true, port: 5173 },

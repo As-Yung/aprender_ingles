@@ -6,7 +6,13 @@ Tiempo estimado: **15 minutos**. Todo es gratuito.
 El repositorio debe ser **público** (Pages no está disponible en repos privados del plan gratuito).
 El workflow *Desplegar en GitHub Pages* publica en la rama `gh-pages`
 (*Settings → Pages → Source: Deploy from a branch → `gh-pages` / root*).
-La URL es `https://<tu-usuario>.github.io/aprender_ingles/`.
+La URL es **`https://english.ragamesstudio.com/`** (dominio propio). El workflow publica el archivo `CNAME`
+y la dirección antigua `https://as-yung.github.io/aprender_ingles/` redirige sola a la nueva.
+
+### Dominio propio (english.ragamesstudio.com)
+1. En el proveedor del dominio `ragamesstudio.com`, crea un registro DNS **CNAME**: nombre `english`, valor `as-yung.github.io`.
+2. *Settings → Pages*: cuando aparezca “DNS check successful”, marca **Enforce HTTPS** (el certificado puede tardar hasta 1 hora).
+3. Ejecuta una vez *Configurar backend Supabase* para permitir el nuevo dominio en el backend.
 
 ## 2. Crear el proyecto en Supabase
 1. Entra en <https://supabase.com> → **New project** (plan Free). Guarda la **contraseña de la base de datos**.
@@ -14,7 +20,7 @@ La URL es `https://<tu-usuario>.github.io/aprender_ingles/`.
    (solo el administrador crea cuentas). Desactiva también “Confirm email”.
 3. *Authentication → Multi-Factor*: comprueba que **TOTP** está habilitado.
 4. *Authentication → Policies* (o *Passwords*): longitud mínima **12** y requisitos *lowercase, uppercase, digits and symbols*.
-5. *Authentication → URL Configuration*: **Site URL** = `https://<tu-usuario>.github.io/aprender_ingles/`.
+5. *Authentication → URL Configuration*: **Site URL** = `https://english.ragamesstudio.com/`.
 
 ## 3. Copiar claves
 | Dónde | Qué |
@@ -63,7 +69,7 @@ El modo 🎵 **Sing & Learn** funciona con YouTube sin configurar nada. Para pod
 
 1. Entra en <https://developer.spotify.com/dashboard> con tu cuenta de Spotify **Premium** y pulsa **Create app**.
 2. Rellena: nombre `Tech Talk English`, una descripción cualquiera y en **Redirect URIs** pega exactamente
-   `https://as-yung.github.io/aprender_ingles/` (con la barra final). En “Which API/SDKs” marca **Web API** y **Web Playback SDK**. Guarda.
+   `https://english.ragamesstudio.com/` (con la barra final). En “Which API/SDKs” marca **Web API** y **Web Playback SDK**. Guarda.
 3. Copia el **Client ID** (32 letras y números). Es público: **no** necesitas el *Client secret* y nunca debe ir al repo.
 4. En GitHub: *Settings → Secrets and variables → Actions → pestaña Variables → New repository variable*:
    nombre `VITE_SPOTIFY_CLIENT_ID`, valor = el Client ID.
