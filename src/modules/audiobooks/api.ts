@@ -120,3 +120,31 @@ export async function downloadBookFile(c: SupabaseClient, path: string): Promise
 
 export const canDelete = (book: Pick<UserBook, 'owner_id'>, user: { id: string; role: string } | null | undefined) =>
   Boolean(user && (user.id === book.owner_id || user.role === 'admin'));
+
+/* ------------------------------------------------------------------ */
+/* Shared machine translations of uploaded books (one row per PDF page) */
+/* ------------------------------------------------------------------ */
+
+export interface PageTranslation {
+  hash: string;
+  sentences: string[];
+}
+
+/** Short hash of the English sentences of a page (to know if a saved translation still matches). */
+export async function sentencesHash(sentences: string[]): Promise<string> {
+  const data = new TextEncoder().encode(sentences.join('\n'));
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function loadTranslations(c: SupabaseClient, bookId: string): Promise<Map<number, PageTranslation>> {
+  const { data, error } = await c.from('user_book_translations').select('page, en_hash, sentences').eq('book_id', bookId).limit(1000);
+  const out = new Map<number, PageTranslation>();
+  if (error) return out; // translations are optional: the reader just translates again
+  for (const r of (data ?? []) as { page: number; en_hash: string; sentences: string[] }[]) out.set(r.page, { hash: r.en_hash, sentences: r.sentences });
+  return out;
+}
+
+export async function saveTranslation(c: SupabaseClient, bookId: string, page: number, hash: string, sentences: string[]): Promise<void> {
+  await c.rpc('user_book_save_translation', { p_book: bookId, p_page: page, p_hash: hash, p_sentences: sentences.map((s) => s.slice(0, 2000)) });
+}

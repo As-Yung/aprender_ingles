@@ -411,3 +411,7 @@ a.ab-book:hover {
     position: static;
   }
 }
+.ab-status {
+  font-size: 0.88rem;
+  margin: 8px 0 0;
+}
