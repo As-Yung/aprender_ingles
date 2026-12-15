@@ -159,7 +159,7 @@ describe('Helpers and security', () => {
 
   it('CSP allows only the music hosts it needs', () => {
     const vite = readFileSync('vite.config.ts', 'utf8');
-    expect(vite).toContain("script-src 'self' https://www.youtube.com https://sdk.scdn.co");
+    expect(vite).toContain("script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com https://sdk.scdn.co");
     expect(vite).toContain('frame-src https://www.youtube-nocookie.com https://www.youtube.com https://sdk.scdn.co');
     expect(vite).toContain('https://lrclib.net https://accounts.spotify.com https://api.spotify.com');
   });

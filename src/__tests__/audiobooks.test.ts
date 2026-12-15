@@ -83,3 +83,15 @@ describe('Uploaded PDF books', () => {
     expect(canDelete(book, null)).toBe(false);
   });
 });
+
+describe('Uploaded books AI (voice + translation in the browser)', () => {
+  it('CSP allows only Hugging Face for the models and WebAssembly; ONNX Runtime is served from our site', async () => {
+    const { readFileSync } = await import('node:fs');
+    const vite = readFileSync('vite.config.ts', 'utf8');
+    expect(vite).toContain('https://huggingface.co https://*.hf.co"');
+    expect(vite).toContain("'wasm-unsafe-eval'");
+    expect(vite).toContain('ortAssetsPlugin()');
+    const worker = readFileSync('src/modules/audiobooks/ai/worker.ts', 'utf8');
+    expect(worker).toContain('wasmPaths = `${base}ort/`');
+  });
+});

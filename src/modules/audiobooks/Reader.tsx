@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { loadAllLevels } from '../../content';
 import { useProgress } from '../../core/progress/ProgressContext';
 import { readJson, writeJson } from '../../core/security/storage';
@@ -7,7 +7,7 @@ import { buildDict, cleanPhrase, cleanWord, glossWords, googleTranslateUrl, look
 import { getBookProgress, saveBookProgress } from './progress';
 import type { BookChapter, BookSentence } from './types';
 
-export type ViewMode = 'en' | 'both' | 'lines';
+export type ViewMode = 'en' | 'both' | 'lines' | 'pdf';
 const VIEW_KEY = 'ai.books.view';
 const RATE_KEY = 'ai.books.rate';
 const RATES = [0.75, 0.9, 1, 1.1, 1.25];
@@ -41,11 +41,37 @@ export interface ReaderProps {
   /** Uploaded books: text of each page of the Spanish PDF (not aligned sentence by sentence). */
   esPages?: string[];
   onChapterDone?: (chapter: number) => void;
+  onChapterChange?: (chapter: number) => void;
+  /** The Spanish column is filled in automatically (machine translation), even if still empty. */
+  autoSpanish?: boolean;
+  /** Short status shown above the text (e.g. "Translating… 12 / 30"). */
+  spanishStatus?: string;
+  /** Custom voice (uploaded books use the AI voice). Default: the app's speech engine. */
+  voice?: ReaderVoice;
+  /** Extra controls for the toolbar. */
+  toolbarExtra?: ReactNode;
 }
 
-export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDone }: ReaderProps) {
+export interface ReaderVoice {
+  speak(text: string, rate: number): Promise<void>;
+  stop(): void;
+  prefetch?(texts: string[], rate: number): void;
+}
+
+export function Reader({
+  bookKey,
+  chapters,
+  glossary = {},
+  esPages,
+  onChapterDone,
+  onChapterChange,
+  autoSpanish,
+  spanishStatus,
+  voice,
+  toolbarExtra,
+}: ReaderProps) {
   const { recordActivity } = useProgress();
-  const aligned = chapters.some((c) => c.paragraphs.some((p) => p.some((s) => s.es)));
+  const aligned = Boolean(autoSpanish) || chapters.some((c) => c.paragraphs.some((p) => p.some((s) => s.es)));
   const hasSpanish = aligned || Boolean(esPages?.length);
   const start = useMemo(() => getBookProgress(bookKey), [bookKey]);
   const [chapter, setChapter] = useState(() => Math.min(start.chapter, Math.max(0, chapters.length - 1)));
@@ -54,7 +80,10 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
   const [done, setDone] = useState<number[]>(start.done);
   const [view, setViewState] = useState<ViewMode>(() => {
     const v = readJson<ViewMode>('local', VIEW_KEY, 'both');
-    return !hasSpanish ? 'en' : v === 'en' || v === 'lines' || v === 'both' ? (v === 'lines' && !aligned ? 'both' : v) : 'both';
+    if (!hasSpanish) return 'en';
+    if (v === 'pdf') return esPages?.length ? 'pdf' : 'both';
+    if (v === 'lines') return aligned ? 'lines' : 'both';
+    return v === 'en' ? 'en' : 'both';
   });
   const [rate, setRateState] = useState<number>(() => {
     const r = readJson<number>('local', RATE_KEY, 1);
@@ -82,11 +111,16 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
 
   const stop = useCallback(() => {
     runRef.current++;
+    voice?.stop();
     stopSpeaking();
     setPlaying(false);
-  }, []);
+  }, [voice]);
 
   useEffect(() => stop, [stop]);
+
+  useEffect(() => {
+    onChapterChange?.(chapter);
+  }, [chapter, onChapterChange]);
 
   const setView = (v: ViewMode) => {
     writeJson('local', VIEW_KEY, v);
@@ -110,6 +144,7 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
   const playFrom = useCallback(
     async (from: number) => {
       const run = ++runRef.current;
+      voice?.stop();
       stopSpeaking();
       runRef.current = run;
       setPlaying(true);
@@ -119,7 +154,18 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
         setCur(k);
         saveBookProgress(bookKey, { chapter, sentence: k });
         const t0 = Date.now();
-        await speak(sentences[k]!.en, { rate });
+        const text = sentences[k]!.en;
+        if (voice) {
+          voice.prefetch?.(
+            sentences.slice(k + 1, k + 3).map((x) => x.en),
+            rate,
+          );
+          try {
+            await voice.speak(text, rate);
+          } catch {
+            if (runRef.current === run) await speak(text, { rate }); // AI voice failed: device voice
+          }
+        } else await speak(text, { rate });
         if (runRef.current !== run) return;
         // If nothing could be played (no voice available) don't race through the text.
         await sleep(Date.now() - t0 < 150 ? 1200 : 250);
@@ -128,7 +174,7 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
       setPlaying(false);
       finishChapter(chapter);
     },
-    [sentences, rate, bookKey, chapter, finishChapter],
+    [sentences, rate, bookKey, chapter, finishChapter, voice],
   );
 
   const goChapter = (i: number) => {
@@ -250,7 +296,7 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
               ⏸ Pause
             </button>
           ) : (
-            <button type="button" className="btn btn--primary ab-bar__main" onClick={() => void playFrom(cur)} disabled={!canPlayAudio()}>
+            <button type="button" className="btn btn--primary ab-bar__main" onClick={() => void playFrom(cur)} disabled={!voice && !canPlayAudio()}>
               ▶ {cur > 0 ? 'Continue' : 'Listen'}
             </button>
           )}
@@ -283,6 +329,7 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
                 ['en', 'English'],
                 ['both', 'Side by side'],
                 ...(aligned ? [['lines', 'Line by line']] : []),
+                ...(esPages?.length ? [['pdf', 'Spanish PDF']] : []),
               ] as [ViewMode, string][]
             ).map(([v, label]) => (
               <button key={v} type="button" role="radio" aria-checked={view === v} className={`ab-view${view === v ? ' on' : ''}`} onClick={() => setView(v)}>
@@ -291,7 +338,13 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
             ))}
           </div>
         )}
+        {toolbarExtra}
       </div>
+      {spanishStatus && (
+        <p className="muted ab-status" aria-live="polite">
+          {spanishStatus}
+        </p>
+      )}
 
       {chapters.length > 1 && (
         <nav className="ab-chapters" aria-label="Chapters">
@@ -322,7 +375,7 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
           )}
           {view !== 'en' && ch.titleEs && aligned && <small lang="es"> · {ch.titleEs}</small>}
         </h2>
-        {aligned || view === 'en' || !esPages ? (
+        {!(esPages?.length && (view === 'pdf' || (view === 'both' && !aligned))) ? (
           paragraphs.map(({ p, first }, pi) => (
             <div key={pi} className="ab-row">
               <p className="ab-en" lang="en">
@@ -397,7 +450,7 @@ export function Reader({ bookKey, chapters, glossary = {}, esPages, onChapterDon
             <strong className="ab-pop__text" lang="en">
               “{pick.text.length > 140 ? `${pick.text.slice(0, 140)}…` : pick.text.replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '')}”
             </strong>
-            <button type="button" className="icon-btn" aria-label="Listen" onClick={() => void speak(pick.text)}>
+            <button type="button" className="icon-btn" aria-label="Listen" onClick={() => void (voice ? voice.speak(pick.text, rate).catch(() => speak(pick.text)) : speak(pick.text))}>
               🔊
             </button>
             <button type="button" className="icon-btn" aria-label="Close" onClick={() => setPick(null)}>
