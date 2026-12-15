@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Es } from '../../components/Es';
 import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
@@ -11,6 +11,7 @@ import '../songs/songs.css';
 import { useSceneRun } from './api';
 import { SCENES, findScene, sceneDifficulty, sceneStats, type Phrase, type Scene } from './catalog';
 import { sceneGenreInfo } from './difficulty';
+import { CUSTOM_ID, customToScene, readCustomScene, writeCustomScene, type CustomScene } from './custom';
 import { SCENE_RULES } from './gaps';
 import { readSceneLevel, readSceneSubtitles, writeSceneLevel, writeSceneSubtitles } from './prefs';
 import { SceneLeaderboard } from './SceneLeaderboard';
@@ -33,6 +34,7 @@ interface Result {
 
 export default function ScenePlayPage() {
   const { sceneId } = useParams();
+  if (sceneId === CUSTOM_ID) return <CustomScenePage />;
   const scene = findScene(sceneId);
   if (!scene) {
     return (
@@ -47,8 +49,55 @@ export default function ScenePlayPage() {
   return <ScenePlayer key={scene.id} scene={scene} />;
 }
 
+/** The learner's own video ("Your video" tab): practice only, with a sync offset they can fix by tapping a line. */
+function CustomScenePage() {
+  const navigate = useNavigate();
+  const [custom, setCustom] = useState<CustomScene | null>(readCustomScene);
+  const scene = useMemo(() => (custom ? customToScene(custom) : null), [custom]);
+  if (!custom || !scene) {
+    return (
+      <div className="sg">
+        <p className="callout">There is no video to practice yet. Paste a YouTube link and its transcript first.</p>
+        <Link to="/escenas?tab=any" className="btn">
+          🔗 Use your own video
+        </Link>
+      </div>
+    );
+  }
+  const setOffset = (offset: number) => {
+    const next = { ...custom, offset: Math.max(-600, Math.min(600, Math.round(offset * 10) / 10)) };
+    writeCustomScene(next);
+    setCustom(next);
+  };
+  return (
+    <ScenePlayer
+      key={custom.youtubeId}
+      scene={scene}
+      custom={{
+        offset: custom.offset,
+        setOffset,
+        // The tapped line (index in the excerpt) is being said right now.
+        tapLine: (i, now) => {
+          const line = scene.lines[i];
+          if (line) setOffset(custom.offset + (now - line.t));
+        },
+        edit: () => navigate('/escenas?tab=any'),
+      }}
+    />
+  );
+}
+
+interface CustomControls {
+  offset: number;
+  setOffset: (s: number) => void;
+  tapLine: (i: number, now: number) => void;
+  edit: () => void;
+}
+
 /** Plays one scene. With `duel`, it is one side of a ranked PvP match (level, seed and scoring come from the match). */
-export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding }) {
+export function ScenePlayer({ scene, duel, custom }: { scene: Scene; duel?: DuelBinding; custom?: CustomControls }) {
+  /** Catalogue scenes count for the leaderboard; your own video is practice only. */
+  const ranked = !custom;
   const { recordActivity, recordMedia } = useProgress();
   const soloRun = useSceneRun();
   const run = duel?.run ?? soloRun;
@@ -182,17 +231,17 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
   const finish = useCallback(async () => {
     setBusy(true);
     player.current?.pause();
-    const r = await run.finish();
+    const r = ranked ? await run.finish() : null;
     setFinal(r);
     setPhase('done');
     setBusy(false);
     recordActivity();
     // Best accuracy per level, used by the lesson exams (catalogue scenes only).
-    if (exercise && exercise.gaps.length) {
+    if (ranked && exercise && exercise.gaps.length) {
       const ok = exercise.gaps.filter((g) => resultsRef.current[g.index]?.ok).length;
       recordMedia('scene', scene.id, level, (ok / exercise.gaps.length) * 100);
     }
-  }, [run, recordActivity, recordMedia, exercise, level, scene]);
+  }, [run, ranked, recordActivity, recordMedia, exercise, level, scene]);
 
   useEffect(() => {
     if (phase === 'playing' && ended && answeredAll) void finish();
@@ -236,7 +285,7 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
     const ex = buildExercise([...scene.lines, { t: scene.end, text: '' }], level, duel?.seed ?? Math.floor(Math.random() * 2 ** 31), SCENE_RULES);
     setExercise(ex);
     setPhase('playing');
-    if (ex.gaps.length) void run.start(scene.id, level, ex.gaps.length);
+    if (ex.gaps.length && ranked) void run.start(scene.id, level, ex.gaps.length);
   };
 
   const answer = (gap: Gap, value: string) => {
@@ -246,7 +295,7 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
     setResults((r) => ({ ...r, [gap.index]: res }));
     setFlash(res);
     setTyped('');
-    void run.answer(gap.index, ok);
+    if (ranked) void run.answer(gap.index, ok);
     const rest = (exercise.lines[gap.line]?.gaps ?? []).filter((i) => i !== gap.index && !resultsRef.current[i]);
     if (waiting && rest.length === 0) {
       window.setTimeout(
@@ -332,15 +381,21 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
   return (
     <div className="sg sg-play sc">
       <nav className="breadcrumb">
-        <Link to="/escenas">🎬 Scene Practice</Link> / <span>{scene.show}</span>
+        <Link to="/escenas">🎬 Scene Practice</Link> / <span>{custom ? '🔗 Your video' : scene.show}</span>
       </nav>
       <header className="sg-play__head">
         <div>
           <h1>{scene.title}</h1>
-          <p className="muted">
-            {scene.show}{scene.year ? ` (${scene.year})` : ''} · {scene.kind === 'series' ? '📺 Series' : '🎞️ Movie'} · <SceneGenreChip genre={scene.genre} />
-            {scene.tech && <span className="sg-chip">🤖 tech</span>}
-          </p>
+          {custom ? (
+            <p className="muted">
+              🔗 {scene.channel} · <SceneGenreChip genre={scene.genre} /> · practice only (not ranked)
+            </p>
+          ) : (
+            <p className="muted">
+              {scene.show}{scene.year ? ` (${scene.year})` : ''} · {scene.kind === 'series' ? '📺 Series' : '🎞️ Movie'} · <SceneGenreChip genre={scene.genre} />
+              {scene.tech && <span className="sg-chip">🤖 tech</span>}
+            </p>
+          )}
         </div>
         <SceneTierBadge d={difficulty} />
       </header>
@@ -350,7 +405,7 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
         <div className="sg-stage">
           <div className="sg-video" ref={host} />
           <p className="muted small">
-            Official clip by {scene.channel} · we play {fmt(scene.start)}–{fmt(scene.end)}
+            {custom ? 'Video by' : 'Official clip by'} {scene.channel} · we play {fmt(scene.start)}–{fmt(scene.end)}
           </p>
           {playerError && (
             <p className="feedback feedback--bad">
@@ -380,6 +435,7 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
               <h2 className="section-title">Why is it {difficulty.tier === 'easy' ? 'easy' : difficulty.tier === 'medium' ? 'medium' : 'hard'}?</h2>
               <p className="sg-card__why">{sceneReasons(stats, difficulty, scene.accentName).join(' · ')}</p>
               {scene.note && <p className="muted">{scene.note}</p>}
+              {custom && <CustomSync scene={scene} custom={custom} />}
               <SceneBars d={difficulty} />
               <p className="muted small">
                 {g.emoji} {g.label}: <Es text={g.es} /> · Good from <b>{difficulty.level.toUpperCase()}</b>
@@ -424,7 +480,7 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
         </div>
 
         {phase === 'setup' && watch && (
-          <WatchPanel scene={scene} clock={clock} watch={watch} subs={subs} />
+          <WatchPanel scene={scene} clock={clock} watch={watch} subs={subs} onTap={custom ? (i) => custom.tapLine(i, player.current?.time() ?? clock) : undefined} />
         )}
 
         {phase === 'playing' && exercise && (
@@ -516,6 +572,7 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
 
       {phase === 'done' && exercise && !duel && (
         <Results
+          ranked={ranked}
           scene={scene}
           exercise={exercise}
           results={results}
@@ -535,8 +592,46 @@ export function ScenePlayer({ scene, duel }: { scene: Scene; duel?: DuelBinding 
   );
 }
 
+/** Your own video: the part we play, and how to fix it if the words come early or late. */
+function CustomSync({ scene, custom }: { scene: Scene; custom: CustomControls }) {
+  const o = custom.offset;
+  return (
+    <div className="callout sc-sync">
+      <p>
+        <b>Your video.</b> We play {fmt(scene.start)}–{fmt(scene.end)} ({scene.lines.length} lines). The intro is skipped.{' '}
+        <button type="button" className="link-btn" onClick={custom.edit}>
+          ✏️ Change the part
+        </button>
+      </p>
+      <p className="muted small">
+        Words early or late? Press 📺 <b>Whole clip</b> and tap a line on the right the moment you hear it. Or move them:
+      </p>
+      <div className="sg-row">
+        <button type="button" className="btn btn--small btn--ghost" onClick={() => custom.setOffset(o - 0.5)}>
+          −0.5 s
+        </button>
+        <span className="sg-chip" title="Sync offset">
+          {o === 0 ? 'in sync' : `${o > 0 ? '+' : ''}${o.toFixed(1)} s`}
+        </span>
+        <button type="button" className="btn btn--small btn--ghost" onClick={() => custom.setOffset(o + 0.5)}>
+          +0.5 s
+        </button>
+        {o !== 0 && (
+          <button type="button" className="link-btn" onClick={() => custom.setOffset(0)}>
+            reset
+          </button>
+        )}
+      </div>
+      <Es
+        block
+        text="Si las palabras salen antes o después que el audio (por ejemplo, subtítulos de otra versión del video), mira el clip completo y toca una línea justo cuando la escuches."
+      />
+    </div>
+  );
+}
+
 /** While watching without gaps: the scene's lines follow the video; outside the excerpt, YouTube's subtitles do the job. */
-function WatchPanel({ scene, clock, watch, subs }: { scene: Scene; clock: number; watch: Exclude<Watch, null>; subs: boolean }) {
+function WatchPanel({ scene, clock, watch, subs, onTap }: { scene: Scene; clock: number; watch: Exclude<Watch, null>; subs: boolean; onTap?: (i: number) => void }) {
   const inScene = clock >= scene.start - 0.5 && clock <= scene.end;
   let current = -1;
   scene.lines.forEach((l, i) => {
@@ -553,10 +648,19 @@ function WatchPanel({ scene, clock, watch, subs }: { scene: Scene; clock: number
           {watch === 'full' && ' The whole clip plays to the end.'}
         </p>
       )}
+      {onTap && <p className="muted small">🎯 Tap a line the moment you hear it to sync the words with the video.</p>}
       <ol className="sg-lyrics" aria-label="Dialogue of the scene">
         {scene.lines.map((l, i) => (
           <li key={i} className={`sg-line${inScene && i === current ? ' is-current' : ''}${inScene && i < current ? ' is-past' : ''}`}>
-            {l.who && <small className="sc-who">{l.who}</small>} {l.text}
+            {onTap ? (
+              <button type="button" className="sc-tap" onClick={() => onTap(i)} title="I hear this line now">
+                {l.text}
+              </button>
+            ) : (
+              <>
+                {l.who && <small className="sc-who">{l.who}</small>} {l.text}
+              </>
+            )}
           </li>
         ))}
       </ol>
@@ -575,6 +679,7 @@ function SubtitlesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function Results({
+  ranked,
   scene,
   exercise,
   results,
@@ -586,6 +691,7 @@ function Results({
   onWatch,
   onWatchFull,
 }: {
+  ranked: boolean;
   scene: Scene;
   exercise: Exercise;
   results: Record<number, Result>;
@@ -601,7 +707,9 @@ function Results({
   const correct = exercise.gaps.filter((x) => results[x.index]?.ok).length;
   const pct = total ? Math.round((correct / total) * 100) : 0;
   const missed = exercise.gaps.filter((x) => !results[x.index]?.ok);
-  const status = !online
+  const status = !ranked
+    ? 'Practice only: your own videos are not ranked.'
+    : !online
     ? 'Leaderboards need the online version of the app.'
     : !run
       ? 'Could not save this play on the server.'
@@ -668,11 +776,11 @@ function Results({
         <button type="button" className="btn btn--ghost" onClick={onWatchFull}>
           📺 Whole clip with subtitles
         </button>
-        <Link to="/escenas" className="btn btn--ghost">
-          🎬 More scenes
+        <Link to={ranked ? '/escenas' : '/escenas?tab=any'} className="btn btn--ghost">
+          {ranked ? '🎬 More scenes' : '🔗 Another video'}
         </Link>
       </div>
-      {online && <SceneLeaderboard level={level} initialGenre={scene.genre} refreshKey={run?.score ?? 0} />}
+      {online && ranked && <SceneLeaderboard level={level} initialGenre={scene.genre} refreshKey={run?.score ?? 0} />}
     </section>
   );
 }
