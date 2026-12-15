@@ -33,3 +33,17 @@ export function sortForReview<T>(items: T[], getCard: (item: T) => SrsCard | und
     return (ca?.box ?? 0) - (cb?.box ?? 0);
   });
 }
+
+/** Caja a partir de la cual una palabra cuenta como "aprendida" (la recordó en repasos espaciados). */
+export const LEARNED_BOX = 3;
+/** Caja máxima: la palabra se repasa cada 16 días y se considera dominada. */
+export const MASTERED_BOX = 5;
+
+/** Palabra aprendida: definición compartida por la sección Words y los exámenes. */
+export function isLearned(card: SrsCard | undefined): boolean {
+  return !!card && card.box >= LEARNED_BOX;
+}
+
+export function isMasteredCard(card: SrsCard | undefined): boolean {
+  return !!card && card.box >= MASTERED_BOX;
+}
