@@ -51,9 +51,10 @@ function cleanText(s: string): string {
   return s
     .replace(NOISE, ' ')
     .replace(/^\s*(>>|-|–|—)\s*/, '')
-    .replace(/&amp;/g, '&')
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&quot;/g, '"')
+    // Last, so "&amp;quot;" becomes "&quot;" (not '"'): each entity is decoded only once.
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 300);
