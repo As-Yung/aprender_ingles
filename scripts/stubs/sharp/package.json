@@ -1,0 +1,7 @@
+{
+  "name": "sharp",
+  "version": "0.0.0-stub",
+  "description": "Empty stand-in: only the browser build of @huggingface/transformers is used (audiobooks AI), so this Node-only native dependency is never needed.",
+  "main": "index.js",
+  "license": "MIT"
+}
