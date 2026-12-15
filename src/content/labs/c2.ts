@@ -1,6 +1,7 @@
 import { q } from '../helpers';
 import { chat, fix, flow } from './helpers';
 import type { LevelLabs } from './types';
+import { coreLabsC2 } from './core/c2';
 
 const c2: LevelLabs = {
   'idioms-nuance': {
@@ -227,6 +228,7 @@ const c2: LevelLabs = {
       ],
     },
   },
+  ...coreLabsC2,
 };
 
 export default c2;

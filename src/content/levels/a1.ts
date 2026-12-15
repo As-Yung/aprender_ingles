@@ -1,5 +1,6 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { coreA1 } from './core/a1';
 import { techA1 } from './tech/a1';
 import { secAiA1 } from './tech/secai-a';
 import { dataA1 } from './tech/data-a';
@@ -48,6 +49,16 @@ const a1: Level = {
         v('friend', 'amigo/a', '🧑‍🤝‍🧑', 'Personas', 'She is my friend.', 'Ella es mi amiga.', 'frɛnd'),
         v('teacher', 'profesor/a', '👩‍🏫', 'Personas', 'He is a teacher.', 'Él es profesor.', 'ˈtiːtʃər'),
         v('student', 'estudiante', '🧑‍🎓', 'Personas', 'We are students.', 'Somos estudiantes.', 'ˈstuːdənt'),
+        v('hi', 'hola (informal)', '🙋‍♀️', 'Saludos', 'Hi, I’m Maya!', '¡Hola, soy Maya!', 'haɪ'),
+        v('how are you', '¿cómo estás?', '😊', 'Saludos', 'Hi Tom, how are you?', 'Hola Tom, ¿cómo estás?'),
+        v('fine', 'bien', '👍', 'Saludos', 'I’m fine, thanks.', 'Estoy bien, gracias.', 'faɪn'),
+        v('thank you', 'gracias', '🙏', 'Cortesía', 'Thank you for your help!', '¡Gracias por tu ayuda!'),
+        v('please', 'por favor', '🥺', 'Cortesía', 'Can you repeat that, please?', '¿Puedes repetir eso, por favor?', 'pliːz'),
+        v('sorry', 'perdón, lo siento', '😓', 'Cortesía', 'Sorry, I’m late!', '¡Perdón, llego tarde!', 'ˈsɑːri'),
+        v('excuse me', 'disculpe', '✋', 'Cortesía', 'Excuse me, is this seat free?', 'Disculpe, ¿está libre este asiento?'),
+        v('country', 'país', '🗺️', 'Datos personales', 'What country are you from?', '¿De qué país eres?', 'ˈkʌntri'),
+        v('job', 'trabajo, empleo', '💼', 'Datos personales', 'What’s your job? — I’m a developer.', '¿A qué te dedicas? — Soy desarrollador.', 'dʒɑːb'),
+        v('colleague', 'compañero/a de trabajo', '🧑‍💼', 'Personas', 'This is my colleague, Priya.', 'Esta es mi compañera de trabajo, Priya.', 'ˈkɑːliːɡ'),
       ],
       notes: [
         { kind: 'heading', text: '1. El verbo “to be” = ser / estar' },
@@ -172,6 +183,15 @@ const a1: Level = {
         v('always', 'siempre', '💯', 'Frecuencia', 'I always drink coffee.', 'Siempre tomo café.', 'ˈɔːlweɪz'),
         v('sometimes', 'a veces', '🔀', 'Frecuencia', 'We sometimes eat out.', 'A veces comemos fuera.', 'ˈsʌmtaɪmz'),
         v('never', 'nunca', '🚫', 'Frecuencia', 'He never watches TV.', 'Él nunca ve la televisión.', 'ˈnɛvər'),
+        v('brush my teeth', 'lavarme los dientes', '🪥', 'Por la mañana', 'I brush my teeth after breakfast.', 'Me lavo los dientes después del desayuno.'),
+        v('get dressed', 'vestirse', '👕', 'Por la mañana', 'I get dressed and have a coffee.', 'Me visto y tomo un café.'),
+        v('take the bus', 'tomar el bus', '🚌', 'Durante el día', 'I take the bus to the office.', 'Tomo el bus a la oficina.'),
+        v('start work', 'empezar a trabajar', '🖥️', 'Durante el día', 'I start work at nine.', 'Empiezo a trabajar a las nueve.'),
+        v('finish work', 'terminar de trabajar', '🏁', 'Durante el día', 'I finish work at six.', 'Termino de trabajar a las seis.'),
+        v('relax', 'relajarse', '🧘', 'Por la noche', 'In the evening I relax and watch series.', 'Por la noche me relajo y veo series.', 'rɪˈlæks'),
+        v('usually', 'normalmente', '🔄', 'Frecuencia', 'I usually walk to work.', 'Normalmente camino al trabajo.', 'ˈjuːʒuəli'),
+        v('often', 'a menudo', '🔁', 'Frecuencia', 'We often have pizza on Fridays.', 'A menudo comemos pizza los viernes.', 'ˈɔːfn'),
+        v('every day', 'todos los días', '📆', 'Frecuencia', 'I check my email every day.', 'Reviso mi correo todos los días.'),
       ],
       notes: [
         { kind: 'heading', text: '1. ¿Cuándo uso el presente simple?' },
@@ -258,6 +278,7 @@ const a1: Level = {
         q('He ___ late.', ['never is', 'is never', 'never be', 'nevers is'], 1, 'Con “to be” el adverbio va después.'),
       ],
     },
+    ...coreA1,
     techA1,
     secAiA1,
     dataA1,
