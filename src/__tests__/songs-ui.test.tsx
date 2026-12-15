@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const fake = vi.hoisted(() => ({ time: 0, playing: false, plays: 0, pauses: 0, events: null as null | { onEnded?: () => void } }));
+const fake = vi.hoisted(() => ({ time: 0, playing: false, plays: 0, pauses: 0, duration: 0, events: null as null | { onEnded?: () => void } }));
 vi.mock('../core/auth/index', async (orig) => ({ ...(await orig<object>()), getAuthService: () => Promise.resolve(null) }));
 vi.mock('../modules/songs/players', async (orig) => ({
   songQueryFromVideo: (await orig<typeof import('../modules/songs/players')>()).songQueryFromVideo,
@@ -30,6 +30,7 @@ vi.mock('../modules/songs/players', async (orig) => ({
       seek: (s: number) => (fake.time = s),
       time: () => fake.time,
       playing: () => fake.playing,
+      duration: () => fake.duration,
       destroy: () => undefined,
     };
   },
@@ -71,7 +72,7 @@ const click = (el: Element | null | undefined) => act(() => void (el as HTMLElem
 const byText = (sel: string, text: string) => [...container.querySelectorAll(sel)].find((e) => e.textContent?.includes(text));
 
 beforeEach(() => {
-  Object.assign(fake, { time: 0, playing: false, plays: 0, pauses: 0, events: null });
+  Object.assign(fake, { time: 0, playing: false, plays: 0, pauses: 0, duration: 0, events: null });
   localStorage.clear();
   vi.stubGlobal(
     'fetch',
@@ -149,6 +150,42 @@ describe('Sing & Learn', () => {
     expect(container.textContent).toContain('Leaderboards need the online version');
   });
 
+  it('catalogue song: a video with a long intro (longer than the lyrics) waits for one tap', async () => {
+    localStorage.setItem('songs.level', JSON.stringify('a1'));
+    const song = SONGS.find((x) => x.id === 'adele-someone-like-you')!;
+    fake.duration = song.duration + 40;
+    render('/canciones/adele-someone-like-you');
+    await settle(100);
+    await click(byText('button', 'Start'));
+    await settle();
+    expect(container.textContent).toContain('40 s longer');
+    fake.time = 13.9;
+    await settle(250);
+    expect(fake.pauses).toBe(0);
+    fake.time = 41;
+    await click(byText('button', 'The singing starts now'));
+    expect(container.textContent).toContain('+40.00s');
+    expect(JSON.parse(localStorage.getItem('songs.offsets') ?? '{}')['adele-someone-like-you']).toBe(40);
+  });
+
+  it('"Lyrics out of time? Fix it" keeps the music going until you tap the line you hear', async () => {
+    localStorage.setItem('songs.level', JSON.stringify('a1'));
+    render('/canciones/adele-someone-like-you');
+    await settle(100);
+    await click(byText('button', 'Start'));
+    await settle();
+    expect(container.querySelector('.sg-sync-tip')).toBeNull();
+    await click(byText('button', 'Lyrics out of time'));
+    expect(container.querySelector('.sg-sync-tip')).toBeTruthy();
+    fake.time = 13.9;
+    await settle(250);
+    expect(fake.pauses).toBe(0);
+    fake.time = 20;
+    await click(container.querySelectorAll('.sg-line')[1]);
+    expect(container.textContent).toContain('+16.00s');
+    expect(container.querySelector('.sg-sync-tip')).toBeNull();
+  });
+
   it('"Any song": a pasted YouTube link finds the lyrics with the same length', async () => {
     render('/canciones?tab=any');
     await settle();
@@ -199,11 +236,17 @@ describe('Sing & Learn', () => {
     expect(fake.pauses).toBeGreaterThan(0);
     expect(container.querySelector('.sg-answer.is-waiting')).toBeTruthy();
 
-    // While paused, tapping a line does nothing (it would sync to the wrong moment)…
+    // While paused, tapping a line doesn't sync (wrong moment): the music plays on and waits for a tap on the line you hear…
+    const plays = fake.plays;
     await click(container.querySelectorAll('.sg-line')[2]);
     expect(container.textContent).toContain('+29.00s');
+    expect(fake.plays).toBe(plays + 1);
+    expect(container.textContent).toContain('when you hear a line, tap it');
+    // …and no stop at gaps meanwhile.
+    const pauses = fake.pauses;
+    await settle(250);
+    expect(fake.pauses).toBe(pauses);
     // …while playing, tapping the line you hear syncs to it (line 3 starts at 0:07).
-    fake.playing = true;
     fake.time = 50;
     await click(container.querySelectorAll('.sg-line')[2]);
     expect(container.textContent).toContain('+43.00s');
