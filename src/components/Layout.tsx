@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { config } from '../config/env';
 import { useAuth } from '../core/auth/AuthContext';
@@ -17,10 +17,16 @@ interface NavItem {
   to: string;
   icon: string;
   label: string;
-  end?: boolean;
+  /** Short English hint shown in the dropdown. */
+  hint: string;
   badge?: number;
-  /** Shown in the mobile bottom tab bar (max 5). The rest live in the account menu on phones. */
-  tab?: boolean;
+}
+
+interface NavGroup {
+  id: string;
+  icon: string;
+  label: string;
+  items: NavItem[];
 }
 
 export function Layout() {
@@ -39,48 +45,137 @@ function LayoutInner() {
   const location = useLocation();
   const spanish = useSpanishHelp();
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const topnavRef = useRef<HTMLElement>(null);
+  const tabbarRef = useRef<HTMLElement>(null);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const bugs = Object.values(data.misses).filter((r) => !isMastered(r)).length;
   const dueWords = Object.values(data.srs).filter((c) => isDue(c)).length;
 
   // Close the account menu and scroll to the top on every navigation.
   useEffect(() => {
     menuRef.current?.removeAttribute('open');
+    setOpenGroup(null);
     window.scrollTo?.({ top: 0 });
   }, [location.pathname]);
 
-  const items: NavItem[] = [
-    { to: '/', icon: '🏠', label: 'Home', end: true, tab: true },
-    { to: '/arcade', icon: '🕹️', label: 'Games', tab: true },
-    { to: '/canciones', icon: '🎵', label: 'Songs', tab: true },
-    { to: '/escenas', icon: '🎬', label: 'Scenes', tab: true },
-    { to: '/examenes', icon: '📝', label: 'Exams' },
-    { to: '/pvp', icon: '⚔️', label: 'PvP' },
-    { to: '/duelo', icon: '🤺', label: 'Duel' },
-    { to: '/repaso', icon: '🐛', label: 'Bug Hunt', badge: bugs, tab: true },
-    { to: '/palabras', icon: '🧠', label: 'Words', badge: dueWords },
-    { to: '/voz', icon: '🔊', label: 'Voice' },
+  // Close an open nav group on outside click or Escape.
+  useEffect(() => {
+    if (!openGroup) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!topnavRef.current?.contains(t) && !tabbarRef.current?.contains(t)) setOpenGroup(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenGroup(null);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [openGroup]);
+
+  const groups: NavGroup[] = [
+    {
+      id: 'learn',
+      icon: '📚',
+      label: 'Learn',
+      items: [
+        { to: '/palabras', icon: '🧠', label: 'Words', hint: 'Learn and review vocabulary', badge: dueWords },
+        { to: '/repaso', icon: '🐛', label: 'Bug Hunt', hint: 'Fix your past mistakes', badge: bugs },
+        { to: '/voz', icon: '🔊', label: 'Voice', hint: 'Listen and speak', },
+        { to: '/examenes', icon: '📝', label: 'Exams', hint: 'Pass each lesson' },
+        { to: '/ia', icon: '🤖', label: 'AI tutor', hint: 'Ask questions in English' },
+      ],
+    },
+    {
+      id: 'play',
+      icon: '🎮',
+      label: 'Play',
+      items: [
+        { to: '/arcade', icon: '🕹️', label: 'Games', hint: 'Quick word games' },
+        { to: '/canciones', icon: '🎵', label: 'Songs', hint: 'Sing & Learn' },
+        { to: '/escenas', icon: '🎬', label: 'Scenes', hint: 'TV and movie clips' },
+      ],
+    },
+    {
+      id: 'compete',
+      icon: '🏆',
+      label: 'Compete',
+      items: [
+        { to: '/pvp', icon: '⚔️', label: 'PvP', hint: 'Ranked matches' },
+        { to: '/duelo', icon: '🤺', label: 'Duel', hint: 'Challenge a friend' },
+        { to: '/premios', icon: '🎁', label: 'Rewards', hint: 'Chests, stickers and quests' },
+      ],
+    },
   ];
   const streak = currentStreak(data.streak);
   const doneToday = practisedToday(data.streak);
   const isAdmin = session?.user.role === 'admin';
   const username = session?.user.username ?? '';
+  const inGroup = (g: NavGroup) => g.items.some((it) => location.pathname === it.to || location.pathname.startsWith(`${it.to}/`));
+  const groupBadge = (g: NavGroup) => g.items.reduce((n, it) => n + (it.badge ?? 0), 0);
 
-  const navLinks = (cls: string, onlyTabs = false) =>
-    items
-      .filter((it) => !onlyTabs || it.tab)
-      .map((it) => (
-        <NavLink key={it.to} to={it.to} end={it.end} className={cls} title={it.label}>
+  const badge = (n: number) =>
+    n > 0 ? (
+      <span className="nav-badge" aria-label={`${n} to review`}>
+        {n}
+      </span>
+    ) : null;
+
+  /** One dropdown group. `place` decides the look: top bar (desktop) or bottom tab bar (phones). */
+  const renderGroup = (g: NavGroup, place: 'topnav' | 'tabbar') => {
+    const open = openGroup === `${place}:${g.id}`;
+    const cls = `${place}__link`;
+    return (
+      <div key={g.id} className={`navgroup navgroup--${place}${open ? ' navgroup--open' : ''}`}>
+        <button
+          type="button"
+          className={`${cls} navgroup__trigger${inGroup(g) ? ' active' : ''}`}
+          aria-expanded={open}
+          aria-haspopup="true"
+          onClick={() => setOpenGroup(open ? null : `${place}:${g.id}`)}
+        >
           <span className={`${cls}-icon`} aria-hidden="true">
-            {it.icon}
+            {g.icon}
           </span>
-          <span className={`${cls}-label`}>{it.label}</span>
-          {!!it.badge && (
-            <span className="nav-badge" aria-label={`${it.badge} to review`}>
-              {it.badge}
+          <span className={`${cls}-label`}>{g.label}</span>
+          {badge(groupBadge(g))}
+          {place === 'topnav' && (
+            <span className="navgroup__caret" aria-hidden="true">
+              ▾
             </span>
           )}
-        </NavLink>
-      ));
+        </button>
+        {open && (
+          <div className="navgroup__panel" role="menu" aria-label={g.label}>
+            {g.items.map((it) => (
+              <NavLink key={it.to} to={it.to} className="navgroup__item" role="menuitem">
+                <span className="navgroup__item-icon" aria-hidden="true">
+                  {it.icon}
+                </span>
+                <span className="navgroup__item-text">
+                  <span className="navgroup__item-label">{it.label}</span>
+                  <span className="navgroup__item-hint">{it.hint}</span>
+                </span>
+                {badge(it.badge ?? 0)}
+              </NavLink>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const homeLink = (place: 'topnav' | 'tabbar') => (
+    <NavLink to="/" end className={`${place}__link`} title="Home">
+      <span className={`${place}__link-icon`} aria-hidden="true">
+        🏠
+      </span>
+      <span className={`${place}__link-label`}>Home</span>
+    </NavLink>
+  );
 
   return (
     <div className="app">
@@ -96,16 +191,9 @@ function LayoutInner() {
             Tech Talk <span className="brand__accent">English</span>
           </span>
         </NavLink>
-        <nav className="topnav" aria-label="Main">
-          {navLinks('topnav__link')}
-          {isAdmin && (
-            <NavLink to="/admin" className="topnav__link">
-              <span className="topnav__link-icon" aria-hidden="true">
-                🛡️
-              </span>
-              <span className="topnav__link-label">Admin</span>
-            </NavLink>
-          )}
+        <nav className="topnav" aria-label="Main" ref={topnavRef}>
+          {homeLink('topnav')}
+          {groups.map((g) => renderGroup(g, 'topnav'))}
         </nav>
         <div className="topbar__user">
           <RewardChip />
@@ -119,7 +207,6 @@ function LayoutInner() {
               🔥 {streak}
             </span>
           )}
-          <ThemeToggle />
           <details className="menu" ref={menuRef}>
             <summary className="menu__trigger" aria-label="Account menu">
               <FramedAvatar name={username} frame={profile?.frame} />
@@ -154,25 +241,7 @@ function LayoutInner() {
               <button className="menu__item" type="button" role="menuitem" onClick={() => navigate(`/perfil/${encodeURIComponent(username)}`)}>
                 👤 My profile
               </button>
-              <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/premios')}>
-                🎁 Rewards
-              </button>
-              {items
-                .filter((it) => !it.tab)
-                .map((it) => (
-                  <button
-                    key={it.to}
-                    className="menu__item menu__item--mobile"
-                    type="button"
-                    role="menuitem"
-                    onClick={() => navigate(it.to)}
-                  >
-                    {it.icon} {it.label}
-                  </button>
-                ))}
-              <button className="menu__item" type="button" role="menuitem" onClick={() => navigate('/ia')}>
-                🤖 AI tutor
-              </button>
+              <ThemeToggle className="menu__item" withLabel />
               <button
                 className="menu__item"
                 type="button"
@@ -205,8 +274,9 @@ function LayoutInner() {
         Tech Talk English · Casual, spoken English for systems, IoT, security, AI, data and servers · Levels A1–C2
       </footer>
       <AskAiPanel />
-      <nav className="tabbar" aria-label="Main (mobile)">
-        {navLinks('tabbar__link', true)}
+      <nav className="tabbar" aria-label="Main (mobile)" ref={tabbarRef}>
+        {homeLink('tabbar')}
+        {groups.map((g) => renderGroup(g, 'tabbar'))}
       </nav>
     </div>
   );

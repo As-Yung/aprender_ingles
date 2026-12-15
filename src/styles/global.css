@@ -333,30 +333,87 @@ code {
 .menu__item--danger {
   color: var(--bad);
 }
-/* Nav pages that don't fit the mobile tab bar: only listed in the menu on phones. */
-.menu__item--mobile {
-  display: none;
-}
 .streak-chip--pending {
   opacity: 0.6;
 }
-@media (max-width: 1180px) {
+@media (max-width: 960px) {
   .brand__name {
     display: none;
   }
-  .topnav__link {
-    padding: 8px 9px;
-  }
 }
-@media (max-width: 1000px) {
-  .topnav__link-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
+
+/* Nav groups: Learn / Play / Compete open a small dropdown (desktop) or a sheet above the tab bar (phones). */
+.navgroup {
+  position: relative;
+}
+.navgroup__trigger {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.navgroup__caret {
+  font-size: 0.7rem;
+  opacity: 0.7;
+  transition: transform 0.15s;
+}
+.navgroup--open .navgroup__caret {
+  transform: rotate(180deg);
+}
+.navgroup--open .topnav__link {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.navgroup__panel {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  min-width: 250px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 30;
+  animation: pop-in 0.15s var(--ease);
+}
+.navgroup__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+.navgroup__item:hover {
+  background: var(--surface-hover);
+}
+.navgroup__item.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.navgroup__item-icon {
+  font-size: 1.25rem;
+  width: 28px;
+  text-align: center;
+}
+.navgroup__item-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.navgroup__item-label {
+  font-weight: 700;
+  font-size: 0.93rem;
+}
+.navgroup__item-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 .tabbar {
   display: none;
@@ -421,9 +478,6 @@ code {
   .topnav {
     display: none;
   }
-  .menu__item--mobile {
-    display: block;
-  }
   .brand__name {
     display: none;
   }
@@ -441,7 +495,7 @@ code {
   }
   .tabbar {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     position: fixed;
     left: 0;
     right: 0;
@@ -483,6 +537,36 @@ code {
     position: absolute;
     top: 6px;
     left: calc(50% + 6px);
+  }
+  .navgroup--tabbar {
+    display: flex;
+  }
+  /* Keep the open sheet above the floating "Ask AI" button. */
+  .tabbar:has(.navgroup--open) {
+    z-index: 35;
+  }
+  .navgroup--tabbar .tabbar__link {
+    flex: 1;
+    font-family: inherit;
+  }
+  .navgroup--tabbar.navgroup--open .tabbar__link {
+    color: var(--text);
+  }
+  .navgroup--tabbar .navgroup__panel {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px);
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 4px;
+    padding: 8px;
+  }
+  .navgroup--tabbar .navgroup__item {
+    position: relative;
+    padding: 10px;
   }
 }
 
