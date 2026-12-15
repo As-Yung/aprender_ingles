@@ -114,3 +114,14 @@
 .game-banner--rewards small {
   color: #fef3c7;
 }
+/* Audiobooks. */
+.game-banner--books {
+  border-color: #0d9488;
+  background: linear-gradient(120deg, #042f2e, #115e59 60%, #1e1b4b);
+}
+.game-banner--books strong {
+  color: #99f6e4;
+}
+.game-banner--books small {
+  color: #ccfbf1;
+}

@@ -24,7 +24,8 @@ import { correctedSentence } from '../../content/labs/fix';
 export const normalizeSpeechText = (t: string) => t.normalize('NFC').trim();
 
 /** `labs` (Hands-on Lab content by level id) is optional so callers that only need topics keep working. */
-export function collectSpeech(levels: Level[], labs: Partial<Record<string, LevelLabs>> = {}): SpeechItem[] {
+/** `extra` = more texts for the main voice (e.g. the audiobook sentences). */
+export function collectSpeech(levels: Level[], labs: Partial<Record<string, LevelLabs>> = {}, extra: string[] = []): SpeechItem[] {
   const out = new Map<string, SpeechItem>();
   const add = (voice: VoiceSlot, text: string | undefined) => {
     if (!text) return;
@@ -61,5 +62,6 @@ export function collectSpeech(levels: Level[], labs: Partial<Record<string, Leve
       }
     }
   }
+  extra.forEach((t) => add(0, t));
   return [...out.values()];
 }

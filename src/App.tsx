@@ -24,6 +24,9 @@ const SongsPage = lazy(() => import('./modules/songs/SongsPage'));
 const SongPlayPage = lazy(() => import('./modules/songs/SongPlayPage'));
 const ScenesPage = lazy(() => import('./modules/scenes/ScenesPage'));
 const ScenePlayPage = lazy(() => import('./modules/scenes/ScenePlayPage'));
+const AudiobooksPage = lazy(() => import('./modules/audiobooks/AudiobooksPage'));
+const AudiobookPage = lazy(() => import('./modules/audiobooks/AudiobookPage'));
+const UserBookPage = lazy(() => import('./modules/audiobooks/UserBookPage'));
 const RewardsPage = lazy(() => import('./modules/rewards/RewardsPage'));
 const PvpPage = lazy(() => import('./modules/pvp/PvpPage'));
 const ProfilePage = lazy(() => import('./modules/profile/ProfilePage'));
@@ -76,6 +79,9 @@ export function App() {
                 <Route path="escenas/:sceneId" element={<ScenePlayPage />} />
                 <Route path="examenes" element={<ExamsPage />} />
                 <Route path="examenes/:levelId/:topicId" element={<ExamPage />} />
+                <Route path="audiolibros" element={<AudiobooksPage />} />
+                <Route path="audiolibros/pdf/:id" element={<UserBookPage />} />
+                <Route path="audiolibros/:bookId" element={<AudiobookPage />} />
                 <Route path="premios" element={<RewardsPage />} />
                 <Route path="pvp" element={<PvpPage />} />
                 <Route path="perfil" element={<MyProfileRedirect />} />

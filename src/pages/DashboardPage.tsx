@@ -343,6 +343,15 @@ export default function DashboardPage() {
                   <small>Short official clips from series and movies. Fill the gaps, learn real phrases and climb the leaderboards by genre and level.</small>
                 </span>
               </Link>
+              <Link to="/audiolibros" className="game-banner game-banner--books">
+                <span className="game-banner__emoji" aria-hidden="true">
+                  🎧
+                </span>
+                <span>
+                  <strong>Audiobooks · English + Spanish</strong>
+                  <small>Listen to stories from A1 to C2 with the Spanish version side by side. Tap any word to translate it, or share your own PDF books.</small>
+                </span>
+              </Link>
               <Link to="/pvp" className="game-banner game-banner--duel">
                 <span className="game-banner__emoji" aria-hidden="true">
                   🏆

@@ -1,0 +1,121 @@
+import type { Audiobook } from '../types';
+import { p } from './helpers';
+
+const book: Audiobook = {
+  id: 'the-model-that-lied',
+  level: 'c1',
+  emoji: '🤖',
+  title: 'The Model That Lied',
+  titleEs: 'El modelo que mentía',
+  blurb: 'A fraud-detection model scores 99% and everyone celebrates, except Priya. A short story about data leakage and honest numbers.',
+  blurbEs: 'Un modelo de detección de fraude obtiene un 99 % y todos celebran, menos Priya. Una historia corta sobre la fuga de datos y los números honestos.',
+  chapters: [
+    {
+      title: 'Too Good to Be True',
+      titleEs: 'Demasiado bueno para ser cierto',
+      paragraphs: [
+        p(
+          ['When Priya’s team first trained the fraud-detection model, the results seemed almost miraculous.', 'Cuando el equipo de Priya entrenó por primera vez el modelo de detección de fraude, los resultados parecían casi milagrosos.'],
+          ['On the test data, it caught ninety-nine per cent of fraudulent transactions while hardly ever flagging a legitimate one.', 'Con los datos de prueba, detectaba el noventa y nueve por ciento de las transacciones fraudulentas y casi nunca marcaba una legítima.'],
+          ['Her manager was ecstatic and wanted to put it into production the following week.', 'Su jefe estaba eufórico y quería ponerlo en producción la semana siguiente.'],
+          ['Priya, however, had a nagging feeling that something didn’t add up.', 'Priya, sin embargo, tenía la persistente sensación de que algo no cuadraba.'],
+        ),
+        p(
+          ['In her experience, models that looked flawless on paper rarely survived contact with the real world.', 'Según su experiencia, los modelos que parecían impecables en el papel rara vez sobrevivían al contacto con el mundo real.'],
+          ['Fraud is, by its very nature, adversarial: criminals constantly change their tactics.', 'El fraude es, por su propia naturaleza, adversarial: los delincuentes cambian de táctica constantemente.'],
+          ['A model that never makes mistakes is far more likely to be cheating than to be brilliant.', 'Es mucho más probable que un modelo que nunca se equivoca esté haciendo trampa a que sea brillante.'],
+          ['She asked for two more weeks to investigate, and reluctantly, her manager agreed.', 'Pidió dos semanas más para investigar y, a regañadientes, su jefe aceptó.'],
+        ),
+      ],
+    },
+    {
+      title: 'The Leak',
+      titleEs: 'La fuga',
+      paragraphs: [
+        p(
+          ['It didn’t take Priya long to find the culprit.', 'A Priya no le tomó mucho tiempo encontrar al culpable.'],
+          ['Among the hundreds of input features, there was one called “review_status”.', 'Entre los cientos de variables de entrada, había una llamada “review_status”.'],
+          ['It recorded whether a human analyst had already examined the transaction.', 'Registraba si un analista humano ya había examinado la transacción.'],
+          ['Crucially, analysts only ever examined transactions that had already been reported as suspicious.', 'Y lo decisivo: los analistas solo examinaban transacciones que ya habían sido reportadas como sospechosas.'],
+        ),
+        p(
+          ['In other words, the model had learnt to read the answer from the question.', 'En otras palabras, el modelo había aprendido a leer la respuesta en la pregunta.'],
+          ['It wasn’t detecting fraud at all; it was detecting the paperwork that followed it.', 'No estaba detectando fraude en absoluto; estaba detectando el papeleo que venía después.'],
+          ['In production, where that field would always be empty at the moment of prediction, the model would have been practically useless.', 'En producción, donde ese campo siempre estaría vacío en el momento de la predicción, el modelo habría sido prácticamente inútil.'],
+          ['This kind of mistake, known as data leakage, is both remarkably common and remarkably easy to overlook.', 'Este tipo de error, conocido como fuga de datos, es tan común como fácil de pasar por alto.'],
+        ),
+        p(
+          ['Once the feature had been removed, the model’s accuracy dropped considerably.', 'Una vez eliminada esa variable, la precisión del modelo bajó considerablemente.'],
+          ['Paradoxically, Priya felt relieved.', 'Paradójicamente, Priya sintió alivio.'],
+          ['The new numbers were less impressive, but at least they were honest.', 'Los números nuevos eran menos impresionantes, pero al menos eran honestos.'],
+          ['And honest numbers, unlike flattering ones, are something you can actually build on.', 'Y sobre los números honestos, a diferencia de los halagadores, de verdad se puede construir.'],
+        ),
+      ],
+    },
+    {
+      title: 'Lessons Learnt',
+      titleEs: 'Lecciones aprendidas',
+      paragraphs: [
+        p(
+          ['Presenting the revised results to the leadership team was not an easy task.', 'Presentar los resultados revisados al equipo directivo no fue una tarea fácil.'],
+          ['Priya had to explain why a model that seemed worse was, in fact, far better.', 'Priya tuvo que explicar por qué un modelo que parecía peor era, de hecho, mucho mejor.'],
+          ['She compared it to a student who had memorised the answers to an exam rather than understanding the subject.', 'Lo comparó con un estudiante que se había memorizado las respuestas de un examen en lugar de entender la materia.'],
+          ['The analogy struck a chord, and the room fell silent for a moment.', 'La analogía caló hondo y la sala se quedó en silencio un momento.'],
+        ),
+        p(
+          ['Afterwards, the team overhauled its validation process.', 'Después, el equipo renovó por completo su proceso de validación.'],
+          ['Every feature now had to be documented, including when and how its value became available.', 'Ahora cada variable tenía que documentarse, incluido cuándo y cómo su valor estaba disponible.'],
+          ['They also began testing models on data from later time periods, rather than on random samples.', 'También empezaron a probar los modelos con datos de períodos posteriores, en lugar de muestras aleatorias.'],
+          ['It made their work slower, but considerably more reliable.', 'Eso hizo su trabajo más lento, pero mucho más fiable.'],
+        ),
+        p(
+          ['Months later, the model was deployed and quietly stopped thousands of fraudulent payments.', 'Meses después, el modelo se puso en producción y frenó discretamente miles de pagos fraudulentos.'],
+          ['Nobody outside the team remembered the near miss.', 'Nadie fuera del equipo recordaba lo cerca que estuvieron del desastre.'],
+          ['But Priya kept a sticky note on her monitor that read: “If it looks too good to be true, check the data.”', 'Pero Priya guardó una nota adhesiva en su monitor que decía: “Si parece demasiado bueno para ser cierto, revisa los datos”.'],
+          ['It has saved her more than once since then.', 'Desde entonces la ha salvado más de una vez.'],
+        ),
+      ],
+    },
+  ],
+  glossary: {
+    'fraud-detection model': 'modelo de detección de fraude',
+    miraculous: 'milagroso',
+    'hardly ever': 'casi nunca',
+    flagging: 'marcar (como sospechoso)',
+    ecstatic: 'eufórico',
+    'put it into production': 'ponerlo en producción',
+    'nagging feeling': 'sensación persistente',
+    "didn't add up": 'no cuadraba',
+    flawless: 'impecable',
+    'on paper': 'en teoría / en el papel',
+    adversarial: 'adversarial (con un oponente que se adapta)',
+    'far more likely': 'mucho más probable',
+    cheating: 'haciendo trampa',
+    reluctantly: 'a regañadientes',
+    culprit: 'culpable',
+    'input features': 'variables de entrada',
+    crucially: 'lo decisivo / crucialmente',
+    'in other words': 'en otras palabras',
+    'at all': 'en absoluto',
+    paperwork: 'papeleo',
+    useless: 'inútil',
+    'data leakage': 'fuga de datos',
+    overlook: 'pasar por alto',
+    accuracy: 'precisión / exactitud',
+    relieved: 'aliviado',
+    flattering: 'halagador',
+    'build on': 'construir sobre',
+    'leadership team': 'equipo directivo',
+    'rather than': 'en lugar de',
+    'struck a chord': 'caló hondo / tocó una fibra',
+    'fell silent': 'se quedó en silencio',
+    overhauled: 'renovó por completo',
+    'random samples': 'muestras aleatorias',
+    reliable: 'fiable',
+    'near miss': 'casi accidente / por poco',
+    'sticky note': 'nota adhesiva',
+    'too good to be true': 'demasiado bueno para ser cierto',
+  },
+};
+
+export default book;
