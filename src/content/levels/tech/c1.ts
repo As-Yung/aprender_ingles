@@ -27,6 +27,13 @@ export const techC1: Topic = {
     v('ballpark', 'estimación aproximada', '⚾', 'Estimar', 'Can you give me a ballpark figure?', '¿Me das una cifra aproximada?', '/ˈbɔːlpɑːrk/'),
     v('scale out', 'escalar horizontalmente', '↔️', 'Rendimiento', 'It’s easier to scale out than scale up.', 'Es más fácil escalar en horizontal que en vertical.'),
     v('rule of thumb', 'regla general práctica', '👍', 'Estimar', 'As a rule of thumb, keep messages under 1 KB.', 'Como regla general, mantén los mensajes por debajo de 1 KB.'),
+    v('maintainability', 'mantenibilidad', '🧽', 'Calidad', 'Maintainability matters more than clever code.', 'La mantenibilidad importa más que el código ingenioso.', 'meɪnˌteɪnəˈbɪləti'),
+    v('edge case', 'caso límite', '🪨', 'Calidad', 'Did you consider the edge case with no network?', '¿Consideraste el caso límite sin red?'),
+    v('throughput', 'rendimiento (volumen procesado)', '🚿', 'Rendimiento', 'We need more throughput, not lower latency.', 'Necesitamos más volumen procesado, no menos latencia.', 'ˈθruːpʊt'),
+    v('failover', 'conmutación por error', '🔀', 'Fiabilidad', 'Failover to the second region took 30 seconds.', 'La conmutación a la segunda región tardó 30 segundos.', 'ˈfeɪloʊvər'),
+    v('over-engineering', 'sobreingeniería', '🏰', 'Debate', 'Microservices here would be over-engineering.', 'Usar microservicios aquí sería sobreingeniería.'),
+    v('back-of-the-envelope', 'cálculo rápido aproximado', '✉️', 'Estimar', 'A back-of-the-envelope estimate says 2 TB a year.', 'Un cálculo rápido dice 2 TB al año.'),
+    v('stakeholder', 'parte interesada', '🎯', 'Debate', 'Let’s check with every stakeholder first.', 'Consultémoslo primero con cada parte interesada.', 'ˈsteɪkhoʊldər'),
   ],
   notes: [
     { kind: 'heading', text: '1. Proponer con suavidad (hedging)' },
