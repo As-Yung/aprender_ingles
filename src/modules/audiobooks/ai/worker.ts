@@ -113,6 +113,12 @@ async function pump() {
 }
 
 ctx.onmessage = (e: MessageEvent<WorkerRequest & { base: string }>) => {
-  queue.push(e.data);
+  // A dedicated worker only hears from the page that created it; still, ignore anything
+  // that claims another origin and anything that isn't one of our requests.
+  if (e.origin && e.origin !== ctx.location.origin) return;
+  const d = e.data;
+  if (!d || typeof d.id !== 'number' || (d.type !== 'tts' && d.type !== 'translate') || typeof d.base !== 'string') return;
+  if (new URL(d.base).origin !== ctx.location.origin) return;
+  queue.push(d);
   void pump();
 };
