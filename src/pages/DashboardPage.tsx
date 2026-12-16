@@ -316,6 +316,15 @@ export default function DashboardPage() {
         {tab === 'games' && (
           <>
             <div className="quick-grid">
+              <Link to="/hablar" className="game-banner game-banner--talk">
+                <span className="game-banner__emoji" aria-hidden="true">
+                  🎙️
+                </span>
+                <span>
+                  <strong>Talk · voice chat with an AI partner</strong>
+                  <small>A real spoken conversation with a natural voice: coffee chats, stand-ups, job interviews and more. Just speak, it listens and gently corrects you.</small>
+                </span>
+              </Link>
               <Link to="/premios" className="game-banner game-banner--rewards">
                 <span className="game-banner__emoji" aria-hidden="true">
                   🎁
