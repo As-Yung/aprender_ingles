@@ -24,6 +24,8 @@ export interface ProviderInfo {
   keyUrl: string;
   /** Typical key prefix, used only for a friendly warning. */
   keyPrefix: string;
+  /** Other valid prefixes (e.g. newer key formats). */
+  altKeyPrefixes?: string[];
   models: ModelOption[];
   defaultModel: string;
   /** Opens the provider's normal chat (uses the learner's own subscription, no key). */
@@ -75,6 +77,8 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     icon: '🔷',
     keyUrl: 'https://aistudio.google.com/app/apikey',
     keyPrefix: 'AIza',
+    // Newer Google AI Studio keys start with "AQ.".
+    altKeyPrefixes: ['AQ.'],
     models: [
       { id: 'gemini-flash-latest', label: 'Gemini Flash (fast, free tier)' },
       { id: 'gemini-pro-latest', label: 'Gemini Pro (smartest)' },
@@ -107,7 +111,12 @@ export function isSafeModelId(model: string): boolean {
 
 export function keyLooksValid(provider: ProviderId, key: string): boolean {
   const k = key.trim();
-  return k.length >= 20 && k.length <= 300 && !/\s/.test(k) && k.startsWith(PROVIDERS[provider].keyPrefix);
+  return k.length >= 20 && k.length <= 300 && !/\s/.test(k) && keyPrefixes(provider).some((p) => k.startsWith(p));
+}
+
+export function keyPrefixes(provider: ProviderId): string[] {
+  const info = PROVIDERS[provider];
+  return [info.keyPrefix, ...(info.altKeyPrefixes ?? [])];
 }
 
 /** Builds the streaming HTTP request for a provider. Pure function (easy to test). */

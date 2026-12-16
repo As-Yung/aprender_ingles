@@ -66,6 +66,8 @@ describe('AI tutor · providers', () => {
     expect(keyLooksValid('claude', KEY)).toBe(true);
     expect(keyLooksValid('claude', 'sk-proj-abcdefghijklmnopqrstuvwxyz')).toBe(false);
     expect(keyLooksValid('gemini', 'AIzaSyA1234567890abcdefghij')).toBe(true);
+    expect(keyLooksValid('gemini', 'AQ.Ab8RN6Iabcdefghijklmnopqrstuvwxyz0123')).toBe(true);
+    expect(keyLooksValid('gemini', 'XY.Ab8RN6Iabcdefghijklmnopqrstuvwxyz0123')).toBe(false);
     expect(keyLooksValid('chatgpt', 'sk-with space abcdefghijklmnop')).toBe(false);
   });
 
