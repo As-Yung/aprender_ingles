@@ -7,9 +7,9 @@ import { useProgress } from '../../core/progress/ProgressContext';
 import { readJson, writeJson } from '../../core/security/storage';
 import { speak as browserSpeak, stopSpeaking } from '../../core/speech/speech';
 import { AiTutorSetup } from '../ai-tutor/AiTutorPage';
-import { aiPrefetch, aiSpeak, aiStop, aiSupported, aiUnlockAudio, aiWarmUp, onModelProgress } from '../audiobooks/ai/client';
+import { aiPrefetch, aiSpeak, aiStop, aiSupported, aiUnlockAudio, aiWarmUp, aiWarmUpEar, onModelProgress } from '../audiobooks/ai/client';
 import { reportActivity } from '../rewards/events';
-import { canHear, listenTurn, type TurnListener } from './listen';
+import { canHear, canHearWith, defaultEngine, isBrave, listenTurn, type Engine, type TurnListener } from './listen';
 import {
   buildSystemPrompt,
   cleanForSpeech,
@@ -26,7 +26,7 @@ import {
 } from './talk';
 import './voice-chat.css';
 
-type Phase = 'setup' | 'loading' | 'thinking' | 'speaking' | 'listening' | 'paused' | 'ended';
+type Phase = 'setup' | 'loading' | 'thinking' | 'speaking' | 'listening' | 'transcribing' | 'paused' | 'ended';
 
 interface Prefs {
   level: TalkLevel;
@@ -52,10 +52,11 @@ function loadPrefs(): Prefs {
 
 const STATUS: Record<Phase, string> = {
   setup: '',
-  loading: 'Preparing the natural voice…',
+  loading: 'Getting ready…',
   thinking: 'Thinking…',
   speaking: 'Speaking… (tap to interrupt)',
   listening: 'Your turn: speak now',
+  transcribing: 'Got it, one second…',
   paused: 'Tap the microphone when you are ready',
   ended: 'Call ended',
 };
@@ -69,7 +70,14 @@ export default function VoiceChatPage() {
   const [botLive, setBotLive] = useState('');
   const [heard, setHeard] = useState('');
   const [error, setError] = useState('');
-  const [modelProgress, setModelProgress] = useState<number | null>(null);
+  const [notice, setNotice] = useState('');
+  const [modelProgress, setModelProgress] = useState<{ model: string; p: number } | null>(null);
+  const [engine, setEngineState] = useState<Engine>(defaultEngine);
+  const engineRef = useRef(engine);
+  const setEngine = (e: Engine) => {
+    engineRef.current = e;
+    setEngineState(e);
+  };
   const [feedback, setFeedback] = useState('');
   const [previewing, setPreviewing] = useState(false);
 
@@ -84,6 +92,7 @@ export default function VoiceChatPage() {
 
   const ready = Boolean(conn && conn.mode === 'key' && conn.apiKey);
   const hears = canHear();
+  const brave = isBrave();
   const scenario = getScenario(prefs.scenario);
   const inCall = phase !== 'setup' && phase !== 'ended';
   const userTurns = turns.filter((t) => t.role === 'user').length;
@@ -95,7 +104,7 @@ export default function VoiceChatPage() {
       return next;
     });
 
-  useEffect(() => onModelProgress((model, p) => model === 'voice' && setModelProgress(p)), []);
+  useEffect(() => onModelProgress((model, p) => (model === 'voice' || model === 'ear') && setModelProgress({ model, p })), []);
 
   const setTurnsBoth = (t: ChatTurn[]) => {
     turnsRef.current = t;
@@ -238,10 +247,19 @@ export default function VoiceChatPage() {
     setPhase('listening');
     listenerRef.current = listenTurn({
       onInterim: (t) => my === callRef.current && setHeard(t),
-      onError: (msg) => {
+      onTranscribing: () => my === callRef.current && setPhase('transcribing'),
+      onError: (msg, code) => {
         if (my !== callRef.current) return;
         listenerRef.current = null;
-        setError(msg);
+        // The browser's online speech service is blocked (Brave) or down: use Whisper in the page.
+        if (code === 'network' && engineRef.current === 'browser' && canHearWith('whisper')) {
+          setEngine('whisper');
+          setError('');
+          setNotice("Your browser blocked its speech service, so Talk switched to its own listener. The first time it downloads once (about 80 MB).");
+          startListening();
+          return;
+        }
+        setError(msg === 'Speech recognition service not reachable.' ? 'Speech recognition is not reachable. Check your internet, or open the app in Chrome or Edge.' : msg);
         setPhase('paused');
       },
       onDone: (t) => {
@@ -256,11 +274,12 @@ export default function VoiceChatPage() {
           return;
         }
         emptyRef.current = 0;
+        setNotice('');
         setHeard('');
         setTurnsBoth([...turnsRef.current, { role: 'user', text }]);
         void botTurn();
       },
-    });
+    }, engineRef.current);
   };
 
   const startCall = async () => {
@@ -276,6 +295,13 @@ export default function VoiceChatPage() {
       await aiWarmUp(prefsRef.current.voice);
     } catch {
       setError('The natural voice could not load on this device, so a browser voice will be used.');
+    }
+    if (engineRef.current === 'whisper') {
+      try {
+        await aiWarmUpEar();
+      } catch {
+        if (my === callRef.current) setError('The speech recognizer could not load. Open the app in Chrome or Edge.');
+      }
     }
     if (my !== callRef.current) return;
     setModelProgress(null);
@@ -358,7 +384,13 @@ export default function VoiceChatPage() {
 
       {!hears && (
         <p className="talk-warn" role="alert">
-          ⚠️ This browser can't hear your voice. Open the app in <strong>Chrome</strong>, <strong>Edge</strong> or <strong>Safari</strong>.
+          ⚠️ This browser can't hear your voice. Open the app in <strong>Chrome</strong> or <strong>Edge</strong>.
+        </p>
+      )}
+      {hears && brave && (
+        <p className="talk-warn">
+          🦁 You're using Brave, which blocks the usual speech service. Talk will use its own listener instead (it downloads once, about 80 MB,
+          and takes a second to understand you). In <strong>Chrome</strong> or <strong>Edge</strong> it answers a bit faster.
         </p>
       )}
       {!aiSupported() && <p className="talk-warn">⚠️ This browser can't run the natural voice, so a browser voice will be used.</p>}
@@ -419,7 +451,7 @@ export default function VoiceChatPage() {
               {previewing ? '🔊 …' : '🔊 Hear it'}
             </button>
           </div>
-          {modelProgress !== null && modelProgress < 1 && <Progress value={modelProgress} />}
+          {modelProgress !== null && modelProgress.p < 1 && <Progress model={modelProgress.model} value={modelProgress.p} />}
 
           <label className="talk-toggle">
             <input type="checkbox" checked={prefs.showText} onChange={(e) => setPrefs({ showText: e.target.checked })} />
@@ -444,19 +476,22 @@ export default function VoiceChatPage() {
             type="button"
             className="talk-orb"
             onClick={mainButton}
-            disabled={!inCall || phase === 'loading'}
+            disabled={!inCall || phase === 'loading' || phase === 'transcribing'}
             aria-label={mainLabel || STATUS[phase]}
           >
             <span className="talk-orb__ring" aria-hidden="true" />
             <span className="talk-orb__icon" aria-hidden="true">
-              {phase === 'listening' ? '🎙️' : phase === 'speaking' ? '🔊' : phase === 'thinking' || phase === 'loading' ? '💭' : phase === 'ended' ? '✅' : '🎤'}
+              {phase === 'listening' ? '🎙️' : phase === 'speaking' ? '🔊' : phase === 'thinking' || phase === 'loading' || phase === 'transcribing' ? '💭' : phase === 'ended' ? '✅' : '🎤'}
             </span>
           </button>
           <p className="talk-status">{STATUS[phase]}</p>
           {mainLabel && <p className="talk-sub">Tap the circle: {mainLabel.toLowerCase()}</p>}
-          {phase === 'loading' && modelProgress !== null && <Progress value={modelProgress} />}
+          {(phase === 'loading' || phase === 'transcribing') && modelProgress !== null && modelProgress.p < 1 && (
+            <Progress model={modelProgress.model} value={modelProgress.p} />
+          )}
           {phase === 'listening' && heard && <p className="talk-heard">“{heard}”</p>}
           {prefs.showText && botLive && <p className="talk-bot-live">{botLive}</p>}
+          {notice && <p className="talk-sub">{notice}</p>}
           {error && (
             <p className="talk-error" role="alert">
               {error}
@@ -497,11 +532,13 @@ export default function VoiceChatPage() {
   );
 }
 
-function Progress({ value }: { value: number }) {
+function Progress({ value, model }: { value: number; model: string }) {
   return (
     <div className="talk-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}>
       <span style={{ width: `${Math.round(value * 100)}%` }} />
-      <small>Downloading the natural voice… {Math.round(value * 100)}%</small>
+      <small>
+        Downloading {model === 'ear' ? 'the speech recognizer' : 'the natural voice'}… {Math.round(value * 100)}%
+      </small>
     </div>
   );
 }

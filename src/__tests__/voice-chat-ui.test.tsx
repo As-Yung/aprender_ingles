@@ -12,6 +12,7 @@ vi.mock('../modules/audiobooks/ai/client', () => ({
   aiSupported: () => true,
   aiUnlockAudio: async () => undefined,
   aiWarmUp: async () => undefined,
+  aiWarmUpEar: async () => undefined,
   aiPrefetch: () => undefined,
   aiStop: () => undefined,
   onModelProgress: () => () => undefined,
@@ -21,6 +22,9 @@ vi.mock('../modules/audiobooks/ai/client', () => ({
 let pendingTurn: ((text: string) => void) | null = null;
 vi.mock('../modules/voice-chat/listen', () => ({
   canHear: () => true,
+  canHearWith: () => true,
+  defaultEngine: () => 'browser',
+  isBrave: () => false,
   listenTurn: (o: { onDone: (t: string) => void }) => {
     pendingTurn = o.onDone;
     return { finish: () => undefined, cancel: () => (pendingTurn = null) };

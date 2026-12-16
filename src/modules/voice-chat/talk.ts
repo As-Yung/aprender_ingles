@@ -187,3 +187,27 @@ export function joinResults(results: ArrayLike<RecResult>): string {
   }
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
+
+/** Linear resampling to the 16 kHz mono audio Whisper expects. */
+export function resampleTo16k(data: Float32Array, rate: number): Float32Array {
+  if (rate === 16000) return data;
+  const ratio = rate / 16000;
+  const out = new Float32Array(Math.floor(data.length / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const x = i * ratio;
+    const j = Math.floor(x);
+    const f = x - j;
+    out[i] = (data[j] ?? 0) * (1 - f) + (data[j + 1] ?? data[j] ?? 0) * f;
+  }
+  return out;
+}
+
+/** Whisper writes things like "[BLANK_AUDIO]" or "(music)" and invents "Thank you." on silence. */
+export function cleanTranscript(text: string): string {
+  const t = text
+    .replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (/^(you|thank you|thanks for watching|bye)[.!]?$/i.test(t)) return '';
+  return /[a-z0-9]/i.test(t) ? t : '';
+}
