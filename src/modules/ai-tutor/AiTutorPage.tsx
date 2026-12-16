@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Es } from '../../components/Es';
 import { useAuth } from '../../core/auth/AuthContext';
 import { SYSTEM_PROMPT } from '../../core/ai/context';
-import { keyLooksValid, PROVIDER_IDS, PROVIDERS, streamChat, type ProviderId } from '../../core/ai/providers';
+import { keyLooksValid, keyPrefixes, PROVIDER_IDS, PROVIDERS, streamChat, type ProviderId } from '../../core/ai/providers';
 import { connectAi, disconnectAi, getPreferredProvider, openAskAi, useAiConnection, type AiMode } from '../../core/ai/store';
 import './ai-tutor.css';
 
@@ -57,7 +57,7 @@ export function AiTutorSetup() {
     const key = apiKey.trim();
     if (!key) return setError('Paste your API key first.');
     if (!keyLooksValid(provider, key)) {
-      return setError(`That doesn't look like a ${info.name} API key (it usually starts with “${info.keyPrefix}”).`);
+      return setError(`That doesn't look like a ${info.name} API key (it usually starts with ${keyPrefixes(provider).map((p) => `“${p}”`).join(' or ')}).`);
     }
     setChecking(true);
     try {
