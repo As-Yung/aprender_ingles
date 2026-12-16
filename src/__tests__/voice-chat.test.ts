@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSystemPrompt,
+  cleanTranscript,
+  resampleTo16k,
   cleanForSpeech,
   getScenario,
   isTalkVoice,
@@ -78,5 +80,20 @@ describe('voice chat: prompt and options', () => {
   it('accepts only known voices', () => {
     expect(isTalkVoice('af_heart')).toBe(true);
     expect(isTalkVoice('evil')).toBe(false);
+  });
+});
+
+describe('voice chat: whisper helpers', () => {
+  it('resamples 48 kHz to 16 kHz', () => {
+    const a = new Float32Array(48000).map((_, i) => i);
+    const r = resampleTo16k(a, 48000);
+    expect(r.length).toBe(16000);
+    expect(r[1]).toBe(3);
+    expect(resampleTo16k(a, 16000)).toBe(a);
+  });
+  it('drops whisper noise tags and silence hallucinations', () => {
+    expect(cleanTranscript(' [BLANK_AUDIO] ')).toBe('');
+    expect(cleanTranscript(' Thank you.')).toBe('');
+    expect(cleanTranscript(' (coughs) I fixed the MQTT broker.')).toBe('I fixed the MQTT broker.');
   });
 });

@@ -4,14 +4,14 @@
  *  - translateToSpanish(): the browser's built-in translator when it has one (Chrome/Edge),
  *    otherwise an open translation model in the worker.
  */
-import type { WorkerRequest, WorkerResponse } from './worker';
+import type { ModelName, WorkerRequest, WorkerResponse } from './worker';
 
 type Pending = { resolve: (r: WorkerResponse) => void; reject: (e: Error) => void };
 
 let worker: Worker | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
-type ProgressFn = (model: 'voice' | 'translator', progress: number) => void;
+type ProgressFn = (model: ModelName, progress: number) => void;
 const progressListeners = new Set<ProgressFn>();
 
 export function onModelProgress(fn: ProgressFn): () => void {
@@ -58,8 +58,25 @@ function call(req: Req): Promise<WorkerResponse> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    getWorker().postMessage({ ...req, id, base: base() });
+    const transfer = req.type === 'stt' ? [req.audio.buffer as ArrayBuffer] : [];
+    getWorker().postMessage({ ...req, id, base: base() }, transfer);
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Hearing (Whisper)                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Turns 16 kHz mono audio into English text with Whisper, in the browser. */
+export async function aiTranscribe(audio16k: Float32Array): Promise<string> {
+  const r = await call({ type: 'stt', audio: audio16k });
+  if (r.type !== 'transcript') throw new Error('unexpected');
+  return r.text;
+}
+
+/** Downloads the Whisper model ahead of time (about 80 MB the first time). */
+export async function aiWarmUpEar(): Promise<void> {
+  await aiTranscribe(new Float32Array(16000));
 }
 
 /* ------------------------------------------------------------------ */
