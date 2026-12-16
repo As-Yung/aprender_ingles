@@ -73,11 +73,11 @@ interface Clip {
 const clips = new Map<string, Promise<Clip>>();
 const MAX_CLIPS = 40;
 
-function clip(text: string, speed: number): Promise<Clip> {
-  const key = `${speed}\n${text}`;
+function clip(text: string, speed: number, voice?: string): Promise<Clip> {
+  const key = `${voice ?? ''}\n${speed}\n${text}`;
   let p = clips.get(key);
   if (!p) {
-    p = call({ type: 'tts', text, speed }).then((r) => {
+    p = call({ type: 'tts', text, speed, voice }).then((r) => {
       if (r.type !== 'audio') throw new Error('unexpected');
       return { audio: r.audio, sampleRate: r.sampleRate };
     });
@@ -89,28 +89,39 @@ function clip(text: string, speed: number): Promise<Clip> {
 }
 
 /** Start generating upcoming sentences while the current one plays. */
-export function aiPrefetch(texts: string[], speed: number): void {
-  texts.forEach((t) => t.trim() && void clip(t, speed).catch(() => undefined));
+export function aiPrefetch(texts: string[], speed: number, voice?: string): void {
+  texts.forEach((t) => t.trim() && void clip(t, speed, voice).catch(() => undefined));
 }
 
 let audioCtx: AudioContext | null = null;
 let current: { source: AudioBufferSourceNode; done: () => void } | null = null;
 let token = 0;
 
+/** Call inside a click/tap: phones only allow audio from a context created or resumed there. */
+export async function aiUnlockAudio(): Promise<void> {
+  audioCtx ??= new AudioContext();
+  if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => undefined);
+}
+
+/** Loads the voice model (downloads it the first time) without speaking. */
+export async function aiWarmUp(voice?: string): Promise<void> {
+  await clip('Hi.', 1, voice);
+}
+
 /** Plays one sentence with the AI voice. Resolves when it ends or is stopped. */
-export async function aiSpeak(text: string, speed = 1): Promise<void> {
+export async function aiSpeak(text: string, speed = 1, voice?: string): Promise<void> {
   const my = ++token;
   aiStop(false);
   // Create/resume the audio context right away (inside the click) so phones allow playback.
-  audioCtx ??= new AudioContext();
-  if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => undefined);
-  const c = await clip(text, speed);
+  await aiUnlockAudio();
+  const c = await clip(text, speed, voice);
   if (my !== token) return;
-  const buf = audioCtx.createBuffer(1, c.audio.length, c.sampleRate);
+  const ac = audioCtx!;
+  const buf = ac.createBuffer(1, c.audio.length, c.sampleRate);
   buf.copyToChannel(c.audio as Float32Array<ArrayBuffer>, 0);
-  const source = audioCtx.createBufferSource();
+  const source = ac.createBufferSource();
   source.buffer = buf;
-  source.connect(audioCtx.destination);
+  source.connect(ac.destination);
   await new Promise<void>((resolve) => {
     const done = () => {
       if (current?.source === source) current = null;

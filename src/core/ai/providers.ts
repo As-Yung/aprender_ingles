@@ -118,6 +118,8 @@ export function buildRequest(
   system: string,
   turns: ChatTurn[],
   maxTokens = MAX_OUTPUT_TOKENS,
+  /** Voice chat: answer fast with as little hidden reasoning as possible. */
+  fast = false,
 ): HttpRequest {
   if (!isSafeModelId(model)) throw new Error('Invalid model name.');
   const key = apiKey.trim();
@@ -155,6 +157,7 @@ export function buildRequest(
           model,
           stream: true,
           max_completion_tokens: maxTokens,
+          ...(fast && model.startsWith('gpt-5') ? { reasoning_effort: 'minimal' } : {}),
           messages: [{ role: 'system', content: system }, ...turns.map((t) => ({ role: t.role, content: t.text }))],
         }),
       };
@@ -234,12 +237,13 @@ export interface StreamOptions {
   turns: ChatTurn[];
   signal?: AbortSignal;
   maxTokens?: number;
+  fast?: boolean;
   onText: (chunk: string) => void;
 }
 
 /** Sends the question and streams the answer back, chunk by chunk. */
 export async function streamChat(opts: StreamOptions): Promise<{ refused: boolean }> {
-  const req = buildRequest(opts.provider, opts.apiKey, opts.model, opts.system, opts.turns, opts.maxTokens);
+  const req = buildRequest(opts.provider, opts.apiKey, opts.model, opts.system, opts.turns, opts.maxTokens, opts.fast);
   const res = await fetch(req.url, {
     method: 'POST',
     headers: req.headers,
