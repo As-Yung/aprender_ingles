@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSystemPrompt,
+  isSameTurn,
+  talkModels,
   cleanTranscript,
   resampleTo16k,
   cleanForSpeech,
@@ -95,5 +97,17 @@ describe('voice chat: whisper helpers', () => {
     expect(cleanTranscript(' [BLANK_AUDIO] ')).toBe('');
     expect(cleanTranscript(' Thank you.')).toBe('');
     expect(cleanTranscript(' (coughs) I fixed the MQTT broker.')).toBe('I fixed the MQTT broker.');
+  });
+});
+
+describe('voice chat: reliability', () => {
+  it('tries the fast Gemini model first, then the chosen one', () => {
+    expect(talkModels('gemini', 'gemini-pro-latest')).toEqual(['gemini-flash-lite-latest', 'gemini-pro-latest', 'gemini-flash-latest']);
+    expect(talkModels('gemini', 'gemini-flash-lite-latest')).toEqual(['gemini-flash-lite-latest', 'gemini-flash-latest']);
+    expect(talkModels('claude', 'claude-haiku-5-5')).toEqual(['claude-haiku-5-5']);
+  });
+  it('spots a repeated phrase', () => {
+    expect(isSameTurn('Hello how are you', 'hello, how are you?')).toBe(true);
+    expect(isSameTurn('hello', 'hello how are you')).toBe(false);
   });
 });

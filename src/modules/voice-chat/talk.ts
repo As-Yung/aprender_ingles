@@ -211,3 +211,18 @@ export function cleanTranscript(text: string): string {
   if (/^(you|thank you|thanks for watching|bye)[.!]?$/i.test(t)) return '';
   return /[a-z0-9]/i.test(t) ? t : '';
 }
+
+/**
+ * Models to try for a voice reply, fastest first. For Gemini the Flash-Lite alias answers in about
+ * a second, while the full Flash alias can be slow or overloaded (HTTP 503) on free keys.
+ */
+export function talkModels(provider: string, chosen: string): string[] {
+  const list = provider === 'gemini' ? ['gemini-flash-lite-latest', chosen, 'gemini-flash-latest'] : [chosen];
+  return [...new Set(list)];
+}
+
+/** Same words, ignoring case and punctuation (speech recognition repeats). */
+export function isSameTurn(a: string, b: string): boolean {
+  const n = (x: string) => x.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return n(a) === n(b);
+}

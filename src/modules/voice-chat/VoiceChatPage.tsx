@@ -22,6 +22,8 @@ import {
   TALK_LEVELS,
   TALK_VOICES,
   takeSentences,
+  talkModels,
+  isSameTurn,
   type TalkLevel,
 } from './talk';
 import './voice-chat.css';
@@ -37,6 +39,7 @@ interface Prefs {
 }
 
 const PREFS_KEY = 'talk.prefs';
+const AI_TIMEOUT_MS = 25_000;
 const DEFAULT_PREFS: Prefs = { level: 'A2', scenario: 'free', voice: 'af_heart', speed: 1, showText: false };
 
 function loadPrefs(): Prefs {
@@ -178,35 +181,54 @@ export default function VoiceChatPage() {
       }
     })();
 
-    const ac = new AbortController();
-    abortRef.current = ac;
     let full = '';
     let buf = '';
+    const onText = (chunk: string) => {
+      if (!live()) return;
+      full += chunk;
+      buf += chunk;
+      const { sentences, rest } = takeSentences(buf);
+      buf = rest;
+      for (const s of sentences.map(cleanForSpeech).filter(Boolean)) {
+        queue.push(s);
+        // Start generating the voice for it right away.
+        aiPrefetch([s], prefsRef.current.speed, prefsRef.current.voice);
+      }
+      if (sentences.length) notify();
+      setBotLive(cleanForSpeech(full));
+    };
+    const models = talkModels(conn.provider, conn.model);
     try {
-      await streamChat({
-        provider: conn.provider,
-        apiKey: conn.apiKey,
-        model: conn.model,
-        system: buildSystemPrompt(prefsRef.current.level, getScenario(prefsRef.current.scenario)),
-        turns: sent,
-        signal: ac.signal,
-        maxTokens: 1500,
-        fast: true,
-        onText: (chunk) => {
+      for (let i = 0; ; i++) {
+        const ac = new AbortController();
+        abortRef.current = ac;
+        let timedOut = false;
+        const timer = setTimeout(() => {
+          timedOut = true;
+          ac.abort();
+        }, AI_TIMEOUT_MS);
+        try {
+          await streamChat({
+            provider: conn.provider,
+            apiKey: conn.apiKey,
+            model: models[i]!,
+            system: buildSystemPrompt(prefsRef.current.level, getScenario(prefsRef.current.scenario)),
+            turns: sent,
+            signal: ac.signal,
+            maxTokens: 1500,
+            fast: true,
+            onText,
+          });
+          break;
+        } catch (e) {
           if (!live()) return;
-          full += chunk;
-          buf += chunk;
-          const { sentences, rest } = takeSentences(buf);
-          buf = rest;
-          for (const s of sentences.map(cleanForSpeech).filter(Boolean)) {
-            queue.push(s);
-            // Start generating the voice for it right away.
-            aiPrefetch([s], prefsRef.current.speed, prefsRef.current.voice);
-          }
-          if (sentences.length) notify();
-          setBotLive(cleanForSpeech(full));
-        },
-      });
+          const err = timedOut ? new Error('The AI took too long to answer.') : e instanceof Error ? e : new Error(String(e));
+          // Busy, overloaded, slow or unavailable model: try the next one (only if nothing was said yet).
+          if (full || i >= models.length - 1 || /rejected/i.test(err.message)) throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
     } catch (e) {
       if (!live()) return;
       streamDone = true;
@@ -276,7 +298,9 @@ export default function VoiceChatPage() {
         emptyRef.current = 0;
         setNotice('');
         setHeard('');
-        setTurnsBoth([...turnsRef.current, { role: 'user', text }]);
+        const last = turnsRef.current[turnsRef.current.length - 1];
+        // The bot didn't answer the last line and the learner said the same again: send it once.
+        if (!(last?.role === 'user' && isSameTurn(last.text, text))) setTurnsBoth([...turnsRef.current, { role: 'user', text }]);
         void botTurn();
       },
     }, engineRef.current);

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildUserTurn, captureScreen, isSensitivePath, levelFromPath, pageLabel } from '../core/ai/context';
-import { buildRequest, httpErrorMessage, isSafeModelId, keyLooksValid, parseEvent, splitSse } from '../core/ai/providers';
+import { buildRequest, geminiFastThinking, httpErrorMessage, isSafeModelId, keyLooksValid, parseEvent, splitSse } from '../core/ai/providers';
 import { connectAi, disconnectAi, getAiConnection, syncAiOwner } from '../core/ai/store';
 
 const KEY = 'sk-ant-api03-abcdefghijklmnopqrstuvwxyz';
@@ -150,5 +150,17 @@ describe('AI tutor · streaming', () => {
     } finally {
       globalThis.fetch = orig;
     }
+  });
+});
+
+describe('gemini fast thinking', () => {
+  it('uses the least thinking each model accepts', () => {
+    expect(geminiFastThinking('gemini-flash-lite-latest')).toEqual({ thinkingConfig: { thinkingLevel: 'minimal' } });
+    expect(geminiFastThinking('gemini-flash-latest')).toEqual({ thinkingConfig: { thinkingLevel: 'low' } });
+    expect(geminiFastThinking('gemini-2.5-flash')).toEqual({ thinkingConfig: { thinkingBudget: 0 } });
+    const body = JSON.parse(buildRequest('gemini', 'k', 'gemini-flash-lite-latest', 's', [{ role: 'user', text: 'hi' }], 100, true).body);
+    expect(body.generationConfig).toEqual({ maxOutputTokens: 100, thinkingConfig: { thinkingLevel: 'minimal' } });
+    const slow = JSON.parse(buildRequest('gemini', 'k', 'gemini-flash-latest', 's', [{ role: 'user', text: 'hi' }], 100).body);
+    expect(slow.generationConfig).toEqual({ maxOutputTokens: 100 });
   });
 });

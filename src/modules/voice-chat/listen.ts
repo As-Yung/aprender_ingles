@@ -36,6 +36,10 @@ function ctor(): RecCtor | undefined {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 }
 
+function isAndroid(): boolean {
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+}
+
 /** Brave exposes speech recognition but blocks the service behind it. */
 export function isBrave(): boolean {
   return typeof navigator !== 'undefined' && 'brave' in navigator;
@@ -97,7 +101,9 @@ function listenBrowser(o: ListenOptions): TurnListener {
   let silence: ReturnType<typeof setTimeout> | undefined;
   const r = new Ctor();
   r.lang = o.lang ?? 'en-US';
-  r.continuous = true;
+  // Android Chrome's continuous mode repeats the same phrase in several results:
+  // one phrase per turn is cleaner there (it still waits for a natural pause).
+  r.continuous = !isAndroid();
   r.interimResults = true;
   r.maxAlternatives = 1;
 
@@ -135,7 +141,8 @@ function listenBrowser(o: ListenOptions): TurnListener {
     text = joinResults(e.results);
     o.onInterim(text);
     clearTimeout(silence);
-    if (text) silence = setTimeout(() => done(true), silenceMs);
+    // Non-continuous mode (Android) ends by itself at the pause.
+    if (text && r.continuous) silence = setTimeout(() => done(true), silenceMs);
   };
   r.onerror = (e) => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
