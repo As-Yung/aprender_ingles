@@ -222,3 +222,17 @@ export async function translateToSpanish(texts: string[], onEach?: (i: number, e
   }
   return out;
 }
+
+/**
+ * One short text with the browser's built-in translator only (Chrome/Edge), never downloading a model.
+ * Returns null where there is no built-in translator. Used for single missed words in songs/scenes.
+ */
+export async function quickTranslate(text: string): Promise<string | null> {
+  const t = await getBuiltIn();
+  if (!t || !text.trim()) return null;
+  try {
+    return (await withTimeout(t.translate(text), 4000)).trim() || null;
+  } catch {
+    return null;
+  }
+}

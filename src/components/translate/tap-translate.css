@@ -1,0 +1,66 @@
+/* Tap-to-translate (songs & scenes) */
+.tw-w {
+  cursor: pointer;
+  border-radius: 4px;
+}
+.tw-w:hover {
+  background: var(--surface-hover);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.tw-pop {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(var(--tabbar-h, 0px) + 16px);
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  max-height: 55vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  border-color: var(--border-strong);
+}
+.tw-pop__head {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.tw-pop__text {
+  flex: 1;
+  font-size: 1.1rem;
+}
+.tw-pop__es {
+  font-size: 1.15rem;
+  margin: 8px 0;
+}
+.tw-pop__words {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.tw-pop__words b {
+  margin-right: 4px;
+}
+.tw-pop__line {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-2);
+}
+.tw-pop__line p {
+  margin: 4px 0 0;
+}
+.tw-selbtn {
+  position: fixed;
+  z-index: 39;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--tabbar-h, 0px) + 16px);
+  box-shadow: var(--shadow-lg);
+}
+.tw-hint {
+  margin: 4px 0;
+}

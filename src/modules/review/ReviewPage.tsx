@@ -4,12 +4,14 @@ import { SpeakButton } from '../../components/SpeakButton';
 import { LEVELS, isLevelId, loadLevel } from '../../content';
 import type { Level } from '../../content/types';
 import { useProgress } from '../../core/progress/ProgressContext';
+import { isMediaKey } from '../../core/progress/mediaWords';
 import { MASTER_AFTER, isMastered } from '../../core/progress/misses';
 import { speak, stopSpeaking } from '../../core/speech/speech';
 import { sonar } from '../vocab-game/fx';
 import { reportActivity } from '../rewards/events';
 import {
   KIND_INFO,
+  MEDIA_GROUPS,
   buildQuestion,
   levelsNeeded,
   pickRound,
@@ -45,10 +47,13 @@ export default function ReviewPage() {
     };
   }, [needed]);
 
-  const words = useMemo(() => (levels ? resolveWords(data.misses, levels) : []), [data.misses, levels]);
+  const words = useMemo(() => (levels ? resolveWords(data.misses, levels, undefined, data.mediaWords) : []), [data.misses, levels, data.mediaWords]);
   const pending = words.filter((w) => !isMastered(w.record));
   const mastered = words.filter((w) => isMastered(w.record));
-  const levelIds = LEVELS.filter((l) => pending.some((w) => w.levelId === l.id));
+  const levelIds: { id: string; name: string; color: string }[] = [
+    ...LEVELS.filter((l) => pending.some((w) => w.levelId === l.id)),
+    ...(['song', 'scene'] as const).filter((k) => pending.some((w) => w.levelId === k)).map((k) => ({ id: k, ...MEDIA_GROUPS[k] })),
+  ];
   const shown = filter === 'todos' ? pending : pending.filter((w) => w.levelId === filter);
   const totalMisses = pending.reduce((a, w) => a + w.record.count, 0);
 
@@ -70,7 +75,8 @@ export default function ReviewPage() {
         <div className="bugs-hero__text">
           <h1>🐛 Bug Hunt</h1>
           <p>
-            Every word you miss in visual practice, vocabulary or the ⚔️ Vocab Boss Game becomes a <strong>bug</strong>. Get it right{' '}
+            Every word you miss in visual practice, vocabulary, the ⚔️ Vocab Boss Game, 🎵 songs or 🎬 scenes (solo and PvP) becomes a{' '}
+            <strong>bug</strong>. Get it right{' '}
             {MASTER_AFTER} times in a row to <strong>squash it 💥</strong>. Each hit makes it harder: first you recognize it, then you listen and
             fill the gap, and finally you spell it yourself.
           </p>
@@ -174,7 +180,7 @@ function Pips({ ok }: { ok: number }) {
 function BugCard({ word }: { word: ReviewWord }) {
   const [flipped, setFlipped] = useState(false);
   const { item, record } = word;
-  const level = LEVELS.find((l) => l.id === word.levelId);
+  const level = LEVELS.find((l) => l.id === word.levelId) ?? MEDIA_GROUPS[word.levelId as keyof typeof MEDIA_GROUPS];
   return (
     <div className={`bug-card ${flipped ? 'is-flipped' : ''} ${record.count >= 3 ? 'is-angry' : ''}`}>
       <button type="button" className="bug-card__inner" onClick={() => setFlipped((f) => !f)} aria-label={`${item.term}. Tap to see the translation`}>
@@ -192,10 +198,12 @@ function BugCard({ word }: { word: ReviewWord }) {
           <Pips ok={record.ok} />
         </span>
         <span className="bug-card__back">
-          <strong>{item.es}</strong>
+          <strong>{item.es || '—'}</strong>
           <span className="bug-card__example">“{item.example}”</span>
-          <span className="muted">{item.exampleEs}</span>
-          <small className="muted">📚 {word.topicTitle}</small>
+          {item.exampleEs && <span className="muted">{item.exampleEs}</span>}
+          <small className="muted">
+            {MEDIA_GROUPS[word.levelId as keyof typeof MEDIA_GROUPS]?.emoji ?? '📚'} {word.topicTitle}
+          </small>
         </span>
       </button>
       <span className="bug-card__speak">
@@ -210,7 +218,7 @@ function BugCard({ word }: { word: ReviewWord }) {
 /* ------------------------------------------------------------------ */
 
 function Hunt({ words, all, onExit, onAgain }: { words: ReviewWord[]; all: ReviewWord[]; onExit: () => void; onAgain: () => void }) {
-  const { data, reviewWord } = useProgress();
+  const { data, reviewWord, recordAnswer } = useProgress();
   const missesRef = useRef(data.misses);
   missesRef.current = data.misses;
   const extra = useMemo(() => all.map((w) => w.item), [all]);
@@ -246,7 +254,9 @@ function Hunt({ words, all, onExit, onAgain }: { words: ReviewWord[]; all: Revie
     const w = question.word;
     setResult(correct);
     setAnswered((a) => a + 1);
-    reviewWord(w.key, correct);
+    // Song/scene words are not course vocabulary: no spaced-repetition card, only the bug record.
+    if (isMediaKey(w.key)) recordAnswer(w.key, correct);
+    else reviewWord(w.key, correct);
     if (correct) {
       setHits((h) => h + 1);
       const c = combo + 1;
@@ -344,7 +354,8 @@ function Hunt({ words, all, onExit, onAgain }: { words: ReviewWord[]; all: Revie
         {result !== null && (
           <div className={result ? 'feedback feedback--ok hunt__feedback' : 'feedback feedback--bad hunt__feedback'}>
             <span className="hunt__answer">
-              <span aria-hidden="true">{question.word.item.emoji}</span> <strong>{question.word.item.term}</strong> = {question.word.item.es}{' '}
+              <span aria-hidden="true">{question.word.item.emoji}</span> <strong>{question.word.item.term}</strong>
+              {question.word.item.es ? ` = ${question.word.item.es}` : ''}{' '}
               <SpeakButton text={question.word.item.term} small />
             </span>
             <span className="hunt__example">
@@ -420,7 +431,7 @@ function Choice({ q, result, onPick }: { q: ReviewQuestion; result: boolean | nu
             <span className={`gap__blank ${result !== null ? (result ? 'is-correct' : 'is-wrong') : ''}`}>{result !== null ? q.answer : '_____'}</span>
             {q.after}
           </p>
-          <p className="muted">🇪🇸 {item.exampleEs}</p>
+          {item.exampleEs ? <p className="muted">🇪🇸 {item.exampleEs}</p> : <p className="muted">{item.emoji} {q.word.topicTitle}</p>}
         </div>
       )}
       <div className={q.kind === 'completa' ? 'row hunt__chips' : 'pgrid'}>

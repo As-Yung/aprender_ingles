@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Es } from '../../components/Es';
+import { SelectionButton, TapWords, TranslatePop, tappedText, useSelectionIn, useTapDict, type TapPick } from '../../components/translate/TapTranslate';
+import { useMediaBugs } from '../../components/translate/useMediaBugs';
 import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
 import { useProgress } from '../../core/progress/ProgressContext';
@@ -101,6 +103,10 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
   const [final, setFinal] = useState<SongRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [track, setTrack] = useState<SpotifyTrack | null>(null);
+  const [pick, setPick] = useState<TapPick | null>(null);
+  const pausedForPick = useRef(false);
+  const dict = useTapDict();
+  const toBugHunt = useMediaBugs('song', `${song.title} · ${song.artist}`, dict);
 
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<MusicPlayer | null>(null);
@@ -109,6 +115,7 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
   const resultsRef = useRef(results);
   resultsRef.current = results;
   const rewindRef = useRef<() => void>(() => undefined);
+  const selection = useSelectionIn(lyricsBox);
   const delayRef = useRef(delay);
   delayRef.current = delay;
 
@@ -343,6 +350,7 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
     setFlash(res);
     setTyped('');
     if (ranked) void run.answer(gap.index, ok);
+    toBugHunt(gap.answer, exercise.lines[gap.line]?.text ?? '', ok);
     // Resume when the paused line has no more gaps.
     const lineGaps = exercise.lines[gap.line]?.gaps ?? [];
     const rest = lineGaps.filter((i) => i !== gap.index && !resultsRef.current[i]);
@@ -379,6 +387,30 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
   };
 
   rewindRef.current = rewind;
+
+  /** Line text with the gaps that are still open hidden, so "translate the line" never gives an answer away. */
+  const visibleLine = (i: number) =>
+    (exercise?.lines[i]?.pieces ?? [])
+      .map((p) => (p.kind === 'text' ? p.text : resultsRef.current[p.gap] ? exercise!.gaps[p.gap]!.answer : '___'))
+      .join('');
+
+  /** Tap-to-translate: the song waits while the learner reads the translation. */
+  const openPick = (text: string, line: number) => {
+    const p = player.current;
+    if (p?.playing() && !pick) {
+      p.pause();
+      pausedForPick.current = true;
+    }
+    setPick({ text, line: visibleLine(line) });
+  };
+  const closePick = () => {
+    setPick(null);
+    if (pausedForPick.current) {
+      pausedForPick.current = false;
+      if (!waiting && !ended) player.current?.play();
+    }
+  };
+  const syncMode = resyncing || (needsSync && !synced);
 
   const togglePlay = () => {
     const p = player.current;
@@ -606,7 +638,7 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
               </div>
             ) : (
               <p className="muted small sg-sync-hint">
-                {syncNote || 'Out of sync? Tap the line you are hearing right now.'}{' '}
+                {syncNote || '👆 Tap a word to see it in Spanish (select several words for a phrase).'}{' '}
                 {!syncNote && (
                   <button type="button" className="link-btn" onClick={startResync}>
                     🔧 Lyrics out of time? Fix it
@@ -622,8 +654,12 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
                   className={`sg-line sg-line--tap${i === current ? ' is-current' : ''}${i < current ? ' is-past' : ''}`}
                   role="button"
                   tabIndex={0}
-                  title="Tap when you hear this line to sync the lyrics"
-                  onClick={() => syncToLine(i)}
+                  title={syncMode ? 'Tap when you hear this line to sync the lyrics' : 'Tap a word to translate it'}
+                  onClick={(e) => {
+                    const t = syncMode ? null : tappedText(e, lyricsBox.current);
+                    if (t) openPick(t, i);
+                    else syncToLine(i);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
@@ -632,14 +668,22 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
                   }}
                 >
                   {line.pieces.map((p, k) => {
-                    if (p.kind === 'text') return <span key={k}>{p.text}</span>;
+                    if (p.kind === 'text')
+                      return (
+                        <span key={k}>
+                          <TapWords text={p.text} />
+                        </span>
+                      );
                     const gap = exercise.gaps[p.gap];
                     if (!gap) return null;
                     const r = results[gap.index];
                     if (r)
                       return (
                         <span key={k} className={`sg-gap ${r.ok ? 'is-ok' : 'is-bad'}`}>
-                          {!r.ok && r.typed && <s>{r.typed}</s>} {gap.answer}
+                          {!r.ok && r.typed && <s>{r.typed}</s>}{' '}
+                          <span className="tw-w" data-tw="">
+                            {gap.answer}
+                          </span>
                         </span>
                       );
                     const active = activeGap?.index === gap.index;
@@ -701,6 +745,19 @@ export function SongPlayer({ song, duel }: { song: Song; duel?: DuelBinding }) {
             )}
             {flash && <p className={`feedback ${flash.ok ? 'feedback--ok' : 'feedback--bad'}`}>{flash.ok ? 'Nice! 🎉' : 'Not quite. Listen again later 👂'}</p>}
             {!activeGap && !ended && <p className="callout">All gaps done! Enjoy the rest of the song or press 🏁 See results.</p>}
+            {pick ? (
+              <TranslatePop pick={pick} dict={dict} onClose={closePick} />
+            ) : (
+              !syncMode && (
+                <SelectionButton
+                  text={selection}
+                  onPick={(t) => {
+                    const at = window.getSelection()?.anchorNode?.parentElement?.closest('[data-line]')?.getAttribute('data-line');
+                    openPick(t, at ? Number(at) : Math.max(0, current));
+                  }}
+                />
+              )
+            )}
           </div>
         )}
       </div>
@@ -798,6 +855,9 @@ function Results({
               </li>
             ))}
           </ul>
+          <p className="callout">
+            🐛 These words are now bugs in <Link to="/repaso">Bug Hunt</Link>. Squash them to learn them for good!
+          </p>
         </>
       )}
       <div className="sg-row">

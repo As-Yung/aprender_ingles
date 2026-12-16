@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadLevel } from '../content';
 import { MASTER_AFTER, applyAnswer, parseWordKey, pendingKeys, sanitizeMisses } from '../core/progress/misses';
 import { sanitizeProgress } from '../core/progress/types';
+import { MAX_MEDIA_WORDS, mediaKey, putMediaWord, sanitizeMediaWords } from '../core/progress/mediaWords';
 import { buildQuestion, kindFor, pickRound, resolveWords, spellLetters } from '../modules/review/logic';
 
 const seq = (vals: number[]) => {
@@ -72,5 +73,46 @@ describe('caza de bugs', () => {
     const [w] = resolveWords({ [key]: { count: 1, ok: 0, last: 0 } }, [level]);
     expect(['significado', 'escucha']).toContain(kindFor(w!, seq([0.1])));
     expect(kindFor({ ...w!, record: { count: 1, ok: 2, last: 0 } }, seq([0.1]))).toBe('deletrea');
+  });
+});
+
+describe('song & scene words in Bug Hunt', () => {
+  const line = 'I open my window and I see the sun';
+  it('a missed gap becomes a bug with its line; a known meaning is kept', () => {
+    const key = mediaKey('song', 'Window');
+    expect(key).toBe('media/song/window');
+    const misses = applyAnswer({}, key, false, 1);
+    let words = putMediaWord({}, key, { term: 'window', es: 'ventana', line, source: 'Song · Artist' }, misses);
+    words = putMediaWord(words, key, { term: 'window', es: '', line, source: 'Other song' }, misses);
+    expect(words[key]).toEqual({ term: 'window', es: 'ventana', line, source: 'Other song' });
+    const [w] = resolveWords(misses, [], undefined, words);
+    expect(w).toMatchObject({ levelId: 'song', topicTitle: 'Other song' });
+    expect(w!.item).toMatchObject({ term: 'window', es: 'ventana', example: line });
+    const q = buildQuestion(w!, [], seq([0.1, 0.5, 0.9]), 'completa');
+    expect(q.answer).toBe('window');
+    expect(q.options.length).toBe(4);
+  });
+  it('without a meaning it is practised with the line (fill the gap, then spelling)', () => {
+    const key = mediaKey('scene', 'sun');
+    const misses = applyAnswer({}, key, false, 1);
+    const words = putMediaWord({}, key, { term: 'sun', es: '', line, source: 'Scene' }, misses);
+    const [w] = resolveWords(misses, [], undefined, words);
+    expect(kindFor(w!)).toBe('completa');
+    expect(kindFor({ ...w!, record: { ...w!.record, ok: 2 } })).toBe('deletrea');
+  });
+  it('keeps the list small and drops bad data', () => {
+    let words = {};
+    let misses = {};
+    for (let i = 0; i < MAX_MEDIA_WORDS + 5; i++) {
+      const key = mediaKey('song', `word${i}`);
+      misses = applyAnswer(misses, key, false, i);
+      words = putMediaWord(words, key, { term: `word${i}`, es: '', line: '', source: '' }, misses);
+    }
+    expect(Object.keys(words)).toHaveLength(MAX_MEDIA_WORDS);
+    expect(words).not.toHaveProperty('media/song/word0');
+    expect(sanitizeMediaWords({ 'media/song/x': { term: 'x', es: 1 }, 'a1/t/x': { term: 'x' }, 'media/song/y': { term: '' } })).toEqual({
+      'media/song/x': { term: 'x', es: '', line: '', source: '' },
+    });
+    expect(sanitizeProgress({ mediaWords: { 'media/scene/hi': { term: 'hi', es: 'hola', line: 'hi there', source: 's' } } }).mediaWords).toHaveProperty('media/scene/hi');
   });
 });

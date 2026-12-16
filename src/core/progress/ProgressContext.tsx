@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAuth } from '../auth/AuthContext';
 import type { SupabaseAuthService } from '../auth/supabaseAuthService';
 import { review as srsReview, type SrsCard } from '../srs/leitner';
+import { mediaKey, putMediaWord, type MediaKind, type MediaWord } from './mediaWords';
 import { applyAnswer } from './misses';
 import { bumpStreak, currentStreak, previousDay } from './streak';
 import { LocalProgressRepository, SupabaseProgressRepository } from './repositories';
@@ -18,6 +19,13 @@ interface ProgressState {
   recordActivity: () => void;
   /** Saves the accuracy (0..100) of a finished song or scene, keeping the best per level. */
   recordMedia: (kind: 'song' | 'scene', id: string, level: MediaLevel, accuracy: number) => void;
+  /**
+   * A gap answered in a song or scene (solo or PvP): a miss turns the word into a Bug Hunt bug
+   * (with its meaning and line); a right answer counts towards squashing it if it was already a bug.
+   */
+  recordMediaWord: (kind: MediaKind, word: MediaWord, correct: boolean) => void;
+  /** Fills in the Spanish meaning of a media word found later (e.g. by the browser translator). */
+  setMediaWordEs: (kind: MediaKind, term: string, es: string) => void;
   /** A streak freeze covered the missed days: the streak continues as if yesterday was active. */
   keepStreak: () => void;
 }
@@ -143,6 +151,29 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const recordActivity = useCallback(() => update(withActivity), [update]);
 
+  const recordMediaWord = useCallback(
+    (kind: MediaKind, word: MediaWord, correct: boolean) =>
+      update((d) => {
+        const key = mediaKey(kind, word.term);
+        const misses = applyAnswer(d.misses, key, correct);
+        if (misses === d.misses) return d;
+        // Only a word that is (or just became) a bug needs its info stored.
+        return { ...d, misses, mediaWords: putMediaWord(d.mediaWords, key, word, misses) };
+      }),
+    [update],
+  );
+
+  const setMediaWordEs = useCallback(
+    (kind: MediaKind, term: string, es: string) =>
+      update((d) => {
+        const key = mediaKey(kind, term);
+        const w = d.mediaWords[key];
+        if (!w || w.es || !es.trim()) return d;
+        return { ...d, mediaWords: { ...d.mediaWords, [key]: { ...w, es: es.trim().slice(0, 120) } } };
+      }),
+    [update],
+  );
+
   const recordMedia = useCallback(
     (kind: 'song' | 'scene', id: string, level: MediaLevel, accuracy: number) =>
       update((d) => {
@@ -166,8 +197,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const getCard = useCallback((wordKey: string) => data.srs[wordKey], [data]);
 
   const value = useMemo(
-    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, keepStreak }),
-    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, keepStreak],
+    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, recordMediaWord, setMediaWordEs, keepStreak }),
+    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, recordMediaWord, setMediaWordEs, keepStreak],
   );
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }
