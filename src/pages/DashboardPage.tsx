@@ -231,6 +231,15 @@ export default function DashboardPage() {
                   </small>
                 </span>
               </Link>
+              <Link to="/hablar" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🎙️
+                </span>
+                <span>
+                  <strong>Talk</strong>
+                  <small>A voice call with an AI partner: just speak, it answers with a natural voice and corrects you.</small>
+                </span>
+              </Link>
               <button type="button" className="action-card" onClick={() => selectTab('games')}>
                 <span className="action-card__icon" aria-hidden="true">
                   🎮
