@@ -47,3 +47,29 @@ export function missedDays(streak: Streak, max = 2, now: Date = new Date()): str
   }
   return [];
 }
+
+/** Days from `a` to `b` (YYYY-MM-DD), counted on the calendar. */
+function dayDiff(a: string, b: string): number {
+  const utc = (s: string) => Date.parse(`${s}T00:00:00Z`);
+  return Math.round((utc(b) - utc(a)) / 86_400_000);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Joins two copies of the streak (e.g. this tab's and the one saved by another tab or phone).
+ * A streak is the run of days ending on `lastDay`; if the two runs touch or overlap they become
+ * one longer run, otherwise the most recent one wins. So a stale copy can never shrink it.
+ */
+export function mergeStreak(a: Streak, b: Streak): Streak {
+  const okA = DAY.test(a.lastDay) && a.count > 0;
+  const okB = DAY.test(b.lastDay) && b.count > 0;
+  if (!okA) return okB ? b : a;
+  if (!okB) return a;
+  const [late, early] = a.lastDay >= b.lastDay ? [a, b] : [b, a];
+  const gap = dayDiff(early.lastDay, late.lastDay); // ≥ 0
+  // The later run starts at late.lastDay - late.count + 1; the earlier one ends at early.lastDay.
+  if (gap > late.count) return late; // a missed day between them
+  const count = Math.max(late.count, early.count + gap);
+  return count === late.count ? late : { lastDay: late.lastDay, count };
+}

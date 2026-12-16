@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bumpStreak, currentStreak, localDay, practisedToday, previousDay } from '../core/progress/streak';
+import { bumpStreak, currentStreak, localDay, mergeStreak, practisedToday, previousDay } from '../core/progress/streak';
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -61,5 +61,36 @@ describe('missedDays (streak freezes)', () => {
     expect(missedDays({ lastDay: '2026-12-11', count: 4 }, 2, now)).toEqual(['2026-12-12', '2026-12-13']);
     expect(missedDays({ lastDay: '2026-12-10', count: 4 }, 2, now)).toEqual([]);
     expect(missedDays({ lastDay: '', count: 0 }, 2, now)).toEqual([]);
+  });
+});
+
+describe('mergeStreak (two tabs or devices)', () => {
+  it('a stale copy never shrinks the streak', () => {
+    const fresh = { lastDay: '2026-12-16', count: 2 };
+    const stale = { lastDay: '2026-12-16', count: 1 };
+    expect(mergeStreak(stale, fresh)).toEqual(fresh);
+    expect(mergeStreak(fresh, stale)).toEqual(fresh);
+  });
+
+  it('joins runs that touch: 5 days up to yesterday + today on another device = 6', () => {
+    expect(mergeStreak({ lastDay: '2026-12-16', count: 1 }, { lastDay: '2026-12-15', count: 5 })).toEqual({
+      lastDay: '2026-12-16',
+      count: 6,
+    });
+  });
+
+  it('keeps the latest run when there is a missed day in between', () => {
+    expect(mergeStreak({ lastDay: '2026-12-16', count: 1 }, { lastDay: '2026-12-14', count: 9 })).toEqual({
+      lastDay: '2026-12-16',
+      count: 1,
+    });
+  });
+
+  it('works across month ends and ignores empty copies', () => {
+    expect(mergeStreak({ lastDay: '2027-01-01', count: 1 }, { lastDay: '2026-12-31', count: 3 })).toEqual({
+      lastDay: '2027-01-01',
+      count: 4,
+    });
+    expect(mergeStreak({ lastDay: '', count: 0 }, { lastDay: '2026-12-15', count: 2 })).toEqual({ lastDay: '2026-12-15', count: 2 });
   });
 });

@@ -44,7 +44,8 @@ export const emptyProgress = (): ProgressData => ({
 
 export interface ProgressRepository {
   load(userId: string): Promise<ProgressData>;
-  save(userId: string, data: ProgressData): Promise<void>;
+  /** Saves and returns what was stored (the streak may be joined with another device's). */
+  save(userId: string, data: ProgressData): Promise<ProgressData>;
 }
 
 /** Valida/sanea datos externos antes de usarlos (defensa ante datos manipulados). */

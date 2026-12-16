@@ -4,7 +4,7 @@ import type { SupabaseAuthService } from '../auth/supabaseAuthService';
 import { review as srsReview, type SrsCard } from '../srs/leitner';
 import { mediaKey, putMediaWord, type MediaKind, type MediaWord } from './mediaWords';
 import { applyAnswer } from './misses';
-import { bumpStreak, currentStreak, previousDay } from './streak';
+import { bumpStreak, currentStreak, mergeStreak, previousDay } from './streak';
 import { LocalProgressRepository, SupabaseProgressRepository } from './repositories';
 import { emptyProgress, type MediaLevel, type ProgressData, type ProgressRepository } from './types';
 
@@ -72,22 +72,64 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         loadedRef.current = true;
         const next = queued.reduce((d, fn) => fn(d), loaded);
         setData(next);
-        if (queued.length) void repo.save(userId, next).catch(() => undefined);
+        if (queued.length) void repo.save(userId, next).then(adoptSaved, () => undefined);
       });
     return () => {
       cancelled = true;
     };
   }, [service, userId]);
 
+  // The server may have joined our streak with another tab's/device's: show that number too.
+  const adoptSaved = (saved: ProgressData) =>
+    setData((d) => {
+      const streak = mergeStreak(d.streak, saved.streak);
+      return streak === d.streak || (streak.lastDay === d.streak.lastDay && streak.count === d.streak.count) ? d : { ...d, streak };
+    });
+
+  // Save waiting for its 800 ms debounce (null when nothing is pending).
+  const pendingSave = useRef<(() => void) | null>(null);
+
   const persist = useCallback(
     (next: ProgressData) => {
       if (!userId || !repoRef.current) return;
       window.clearTimeout(saveTimer.current);
       const repo = repoRef.current;
-      saveTimer.current = window.setTimeout(() => void repo.save(userId, next).catch(() => undefined), 800);
+      const run = () => {
+        pendingSave.current = null;
+        void repo.save(userId, next).then(adoptSaved, () => undefined);
+      };
+      pendingSave.current = run;
+      saveTimer.current = window.setTimeout(run, 800);
     },
     [userId],
   );
+
+  useEffect(() => {
+    if (!userId) return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        // Closing the app or switching away right after an activity must not lose it.
+        window.clearTimeout(saveTimer.current);
+        pendingSave.current?.();
+      } else if (loadedRef.current && !pendingSave.current && repoRef.current) {
+        // Back to a tab left open (maybe since yesterday): pick up what other tabs/devices saved.
+        const repo = repoRef.current;
+        void repo.load(userId).then(
+          (fresh) => {
+            if (pendingSave.current) return; // something changed meanwhile: its save will merge
+            setData((d) => ({ ...fresh, streak: mergeStreak(fresh.streak, d.streak) }));
+          },
+          () => undefined,
+        );
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onVisibility);
+    };
+  }, [userId]);
 
   const update = useCallback(
     (fn: (d: ProgressData) => ProgressData) => {
