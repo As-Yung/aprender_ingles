@@ -80,10 +80,11 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     // Newer Google AI Studio keys start with "AQ.".
     altKeyPrefixes: ['AQ.'],
     models: [
-      { id: 'gemini-flash-latest', label: 'Gemini Flash (fast, free tier)' },
+      { id: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite (fastest, free tier)' },
+      { id: 'gemini-flash-latest', label: 'Gemini Flash (smarter, slower)' },
       { id: 'gemini-pro-latest', label: 'Gemini Pro (smartest)' },
     ],
-    defaultModel: 'gemini-flash-latest',
+    defaultModel: 'gemini-flash-lite-latest',
     chatUrl: () => 'https://gemini.google.com/app',
     prefills: false,
   },
@@ -107,6 +108,17 @@ const MAX_OUTPUT_TOKENS = 4000;
 /** Model ids go into a URL path for Gemini: allow only safe characters. */
 export function isSafeModelId(model: string): boolean {
   return /^[a-z0-9][a-z0-9.\-_]{1,63}$/i.test(model);
+}
+
+/**
+ * Least thinking each Gemini model accepts, for quick answers. "minimal" is rejected (HTTP 400)
+ * by the full Flash models and the -latest Flash alias; "low" is accepted by all Gemini 3 models.
+ */
+export function geminiFastThinking(model: string): { thinkingConfig?: Record<string, string | number> } {
+  if (/^gemini-2\.5-flash/.test(model)) return { thinkingConfig: { thinkingBudget: 0 } };
+  if (/^gemini-2/.test(model)) return {};
+  if (/flash-lite/.test(model)) return { thinkingConfig: { thinkingLevel: 'minimal' } };
+  return { thinkingConfig: { thinkingLevel: 'low' } };
 }
 
 export function keyLooksValid(provider: ProviderId, key: string): boolean {
@@ -177,7 +189,7 @@ export function buildRequest(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: turns.map((t) => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.text }] })),
-          generationConfig: { maxOutputTokens: maxTokens },
+          generationConfig: { maxOutputTokens: maxTokens, ...(fast ? geminiFastThinking(model) : {}) },
         }),
       };
   }
@@ -234,7 +246,9 @@ export function httpErrorMessage(status: number, providerMessage: string, key: s
   if (status === 401 || status === 403) return 'Your API key was rejected. Check that you copied it completely and that it is active.';
   if (status === 404) return 'That model is not available for your key. Try another model.';
   if (status === 429) return 'Too many requests or no credit left on your AI account. Wait a moment or check your billing.';
-  if (status >= 500) return 'The AI service is having problems right now. Try again in a minute.';
+  if (status >= 500) {
+    return `The AI service is busy or having problems right now (HTTP ${status}${clean ? `: ${clean}` : ''}). Try again in a minute.`;
+  }
   return clean || `Request failed (HTTP ${status}).`;
 }
 

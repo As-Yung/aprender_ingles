@@ -69,6 +69,8 @@ export function AiTutorSetup() {
         system: SYSTEM_PROMPT,
         turns: [{ role: 'user', text: 'Reply with the single word: ready' }],
         maxTokens: 400,
+        // Quick check: no long hidden reasoning.
+        fast: true,
         onText: () => {},
       });
       connectAi({ provider, mode, apiKey: key, model, ownerId });
