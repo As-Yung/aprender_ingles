@@ -168,6 +168,28 @@ describe('Sing & Learn', () => {
     expect(JSON.parse(localStorage.getItem('songs.offsets') ?? '{}')['adele-someone-like-you']).toBe(40);
   });
 
+  it('tapping a word shows its Spanish translation and the song waits meanwhile', async () => {
+    localStorage.setItem('songs.level', JSON.stringify('a1'));
+    render('/canciones/adele-someone-like-you');
+    await settle(100);
+    await click(byText('button', 'Start'));
+    await settle();
+    // Gaps are random: use a dictionary word that is not hidden in a gap.
+    const words = [...container.querySelectorAll('.sg-line .tw-w')];
+    const word = ['morning', 'friend', 'early', 'day'].map((t) => words.find((w) => w.textContent === t)).find(Boolean);
+    expect(word).toBeTruthy();
+    await click(word);
+    const pop = container.querySelector('.tw-pop');
+    expect(pop?.textContent).toContain(word!.textContent);
+    expect(pop?.textContent).toContain('🇪🇸');
+    expect(fake.pauses).toBe(1);
+    // Tapping a word is not a sync tap.
+    expect(container.textContent).not.toContain('Synced ✓');
+    await click(pop!.querySelector('[aria-label="Close"]'));
+    expect(container.querySelector('.tw-pop')).toBeNull();
+    expect(fake.plays).toBe(2);
+  });
+
   it('"Lyrics out of time? Fix it" keeps the music going until you tap the line you hear', async () => {
     localStorage.setItem('songs.level', JSON.stringify('a1'));
     render('/canciones/adele-someone-like-you');

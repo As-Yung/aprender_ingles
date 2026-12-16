@@ -135,6 +135,14 @@ describe('Scene Practice', () => {
     expect(container.querySelectorAll('.sg-line')).toHaveLength(scene.lines.length);
     expect(container.querySelectorAll('.sg-gap').length).toBeGreaterThan(0);
 
+    // Tap a word: a translation card shows up; the open gaps stay hidden in "translate the whole line".
+    const word = container.querySelector<HTMLElement>('.sc-exercise .tw-w');
+    expect(word).toBeTruthy();
+    await click(word);
+    expect(container.querySelector('.tw-pop')?.textContent).toContain(word!.textContent!.replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, ''));
+    await click(container.querySelector('.tw-pop [aria-label="Close"]'));
+    expect(container.querySelector('.tw-pop')).toBeNull();
+
     // Go past every line: the scene must pause at the first gap.
     fake.time = scene.end - 0.5;
     await settle(250);

@@ -1,4 +1,5 @@
 import type { SrsCard } from '../srs/leitner';
+import { sanitizeMediaWords, type MediaWordMap } from './mediaWords';
 import { sanitizeMisses, type MissMap } from './misses';
 
 export type MediaLevel = 'a1' | 'a2' | 'b1' | 'b2' | 'c1' | 'c2';
@@ -27,6 +28,8 @@ export interface ProgressData {
   misses: MissMap;
   /** Best results in songs and scenes (used by the lesson exams). */
   media: MediaMap;
+  /** Words missed in songs/scenes (`media/<kind>/<term>`): meaning + line, for Bug Hunt. */
+  mediaWords: MediaWordMap;
 }
 
 export const emptyProgress = (): ProgressData => ({
@@ -36,6 +39,7 @@ export const emptyProgress = (): ProgressData => ({
   streak: { lastDay: '', count: 0 },
   misses: {},
   media: {},
+  mediaWords: {},
 });
 
 export interface ProgressRepository {
@@ -53,6 +57,7 @@ export function sanitizeProgress(raw: unknown): ProgressData {
   if (r.streak && typeof r.streak.count === 'number' && typeof r.streak.lastDay === 'string') base.streak = r.streak;
   base.misses = sanitizeMisses(r.misses);
   base.media = sanitizeMedia(r.media);
+  base.mediaWords = sanitizeMediaWords(r.mediaWords);
   return base;
 }
 

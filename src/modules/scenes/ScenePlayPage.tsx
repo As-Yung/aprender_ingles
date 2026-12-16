@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Es } from '../../components/Es';
+import { SelectionButton, TapWords, TranslatePop, tappedText, useSelectionIn, useTapDict, type TapPick } from '../../components/translate/TapTranslate';
+import { useMediaBugs } from '../../components/translate/useMediaBugs';
 import { LEVELS } from '../../content';
 import type { LevelId } from '../../content/types';
 import { useProgress } from '../../core/progress/ProgressContext';
@@ -127,6 +129,13 @@ export function ScenePlayer({ scene, duel, custom }: { scene: Scene; duel?: Duel
   const resultsRef = useRef(results);
   resultsRef.current = results;
   const rewindRef = useRef<() => void>(() => undefined);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selection = useSelectionIn(rootRef);
+  const [pick, setPick] = useState<TapPick | null>(null);
+  const pausedForPick = useRef(false);
+  const glossary = useMemo(() => Object.fromEntries(scene.phrases.map((p) => [p.text, p.es])), [scene]);
+  const dict = useTapDict(glossary);
+  const toBugHunt = useMediaBugs('scene', custom ? scene.title : `${scene.show} · ${scene.title}`, dict);
 
   const difficulty = sceneDifficulty(scene);
   const stats = sceneStats(scene);
@@ -296,6 +305,7 @@ export function ScenePlayer({ scene, duel, custom }: { scene: Scene; duel?: Duel
     setFlash(res);
     setTyped('');
     if (ranked) void run.answer(gap.index, ok);
+    toBugHunt(gap.answer, exercise.lines[gap.line]?.text ?? '', ok);
     const rest = (exercise.lines[gap.line]?.gaps ?? []).filter((i) => i !== gap.index && !resultsRef.current[i]);
     if (waiting && rest.length === 0) {
       window.setTimeout(
@@ -321,6 +331,36 @@ export function ScenePlayer({ scene, duel, custom }: { scene: Scene; duel?: Duel
     if (p) playFrom(p.time() - REWIND_SECONDS);
   };
   rewindRef.current = rewind;
+
+  /** Text of line i as the learner sees it (open gaps hidden), so "translate the line" never gives an answer away. */
+  const visibleLine = (i: number, inExercise: boolean) => {
+    const line = exercise?.lines[i];
+    if (!inExercise || !line) return scene.lines[i]?.text ?? '';
+    return line.pieces.map((p) => (p.kind === 'text' ? p.text : resultsRef.current[p.gap] ? exercise!.gaps[p.gap]!.answer : '___')).join('');
+  };
+
+  /** Tap-to-translate anywhere in the dialogue: the video waits while the learner reads. */
+  const openPick = (text: string, from: Element | null | undefined) => {
+    const lineEl = from?.closest('[data-line]');
+    const i = Number(lineEl?.getAttribute('data-line') ?? -1);
+    const p = player.current;
+    if (p?.playing() && !pick) {
+      p.pause();
+      pausedForPick.current = true;
+    }
+    setPick({ text, line: i >= 0 ? visibleLine(i, !!lineEl?.closest('.sc-exercise')) : undefined });
+  };
+  const closePick = () => {
+    setPick(null);
+    if (pausedForPick.current) {
+      pausedForPick.current = false;
+      if (!waiting && !ended) player.current?.play();
+    }
+  };
+  const onRootClick = (e: React.MouseEvent) => {
+    const t = tappedText(e, rootRef.current);
+    if (t) openPick(t, e.target as Element);
+  };
 
   const restartScene = () => {
     playFrom(scene.start);
@@ -379,7 +419,7 @@ export function ScenePlayer({ scene, duel, custom }: { scene: Scene; duel?: Duel
   );
 
   return (
-    <div className="sg sg-play sc">
+    <div className="sg sg-play sc" ref={rootRef} onClick={onRootClick}>
       <nav className="breadcrumb">
         <Link to="/escenas">🎬 Scene Practice</Link> / <span>{custom ? '🔗 Your video' : scene.show}</span>
       </nav>
@@ -495,19 +535,28 @@ export function ScenePlayer({ scene, duel, custom }: { scene: Scene; duel?: Duel
                 <span style={{ width: `${total ? (Object.keys(results).length / total) * 100 : 0}%` }} />
               </div>
             </div>
-            <ol className="sg-lyrics" aria-label="Dialogue">
+            <p className="muted small tw-hint">👆 Tap a word to see it in Spanish (select several words for a phrase).</p>
+            <ol className="sg-lyrics sc-exercise" aria-label="Dialogue">
               {exercise.lines.map((line, i) => (
-                <li key={i} className={`sg-line${i === current ? ' is-current' : ''}${i < current ? ' is-past' : ''}`}>
+                <li key={i} data-line={i} className={`sg-line${i === current ? ' is-current' : ''}${i < current ? ' is-past' : ''}`}>
                   {scene.lines[i]?.who && <small className="sc-who">{scene.lines[i]!.who}</small>}
                   {line.pieces.map((p, k) => {
-                    if (p.kind === 'text') return <span key={k}>{p.text}</span>;
+                    if (p.kind === 'text')
+                      return (
+                        <span key={k}>
+                          <TapWords text={p.text} />
+                        </span>
+                      );
                     const gap = exercise.gaps[p.gap];
                     if (!gap) return null;
                     const r = results[gap.index];
                     if (r)
                       return (
                         <span key={k} className={`sg-gap ${r.ok ? 'is-ok' : 'is-bad'}`}>
-                          {!r.ok && r.typed && <s>{r.typed}</s>} {gap.answer}
+                          {!r.ok && r.typed && <s>{r.typed}</s>}{' '}
+                          <span className="tw-w" data-tw="">
+                            {gap.answer}
+                          </span>
                         </span>
                       );
                     return (
@@ -586,8 +635,16 @@ export function ScenePlayer({ scene, duel, custom }: { scene: Scene; duel?: Duel
           }}
           onWatch={restartScene}
           onWatchFull={watchFull}
+          onPhrase={(text, line, ok) => toBugHunt(text, line, ok)}
         />
       )}
+      <div onClick={(e) => e.stopPropagation()}>
+        {pick ? (
+          <TranslatePop pick={pick} dict={dict} onClose={closePick} />
+        ) : (
+          <SelectionButton text={selection} onPick={(t) => openPick(t, window.getSelection()?.anchorNode?.parentElement)} />
+        )}
+      </div>
     </div>
   );
 }
@@ -648,17 +705,21 @@ function WatchPanel({ scene, clock, watch, subs, onTap }: { scene: Scene; clock:
           {watch === 'full' && ' The whole clip plays to the end.'}
         </p>
       )}
-      {onTap && <p className="muted small">🎯 Tap a line the moment you hear it to sync the words with the video.</p>}
+      {onTap ? (
+        <p className="muted small">🎯 Tap a line the moment you hear it to sync the words with the video.</p>
+      ) : (
+        <p className="muted small tw-hint">👆 Tap a word to see it in Spanish.</p>
+      )}
       <ol className="sg-lyrics" aria-label="Dialogue of the scene">
         {scene.lines.map((l, i) => (
-          <li key={i} className={`sg-line${inScene && i === current ? ' is-current' : ''}${inScene && i < current ? ' is-past' : ''}`}>
+          <li key={i} data-line={i} className={`sg-line${inScene && i === current ? ' is-current' : ''}${inScene && i < current ? ' is-past' : ''}`}>
             {onTap ? (
               <button type="button" className="sc-tap" onClick={() => onTap(i)} title="I hear this line now">
                 {l.text}
               </button>
             ) : (
               <>
-                {l.who && <small className="sc-who">{l.who}</small>} {l.text}
+                {l.who && <small className="sc-who">{l.who}</small>} <TapWords text={l.text} />
               </>
             )}
           </li>
@@ -690,6 +751,7 @@ function Results({
   onAgain,
   onWatch,
   onWatchFull,
+  onPhrase,
 }: {
   ranked: boolean;
   scene: Scene;
@@ -702,6 +764,7 @@ function Results({
   onAgain: () => void;
   onWatch: () => void;
   onWatchFull: () => void;
+  onPhrase?: (text: string, line: string, ok: boolean) => void;
 }) {
   const total = exercise.gaps.length;
   const correct = exercise.gaps.filter((x) => results[x.index]?.ok).length;
@@ -755,13 +818,16 @@ function Results({
           </ul>
         </>
       )}
-      <PhraseQuiz scene={scene} />
+      {(missed.length > 0 || scene.phrases.length > 0) && (
+        <p className="callout">🐛 Every word or phrase you miss here becomes a bug in <Link to="/repaso">Bug Hunt</Link>. Squash them to learn them for good!</p>
+      )}
+      <PhraseQuiz scene={scene} onAnswer={onPhrase} />
       <details className="sc-transcript">
         <summary>📜 Show the full excerpt</summary>
         <ol>
           {scene.lines.map((l, i) => (
-            <li key={i}>
-              {l.who && <small className="sc-who">{l.who}</small>} {l.text}
+            <li key={i} data-line={i}>
+              {l.who && <small className="sc-who">{l.who}</small>} <TapWords text={l.text} />
             </li>
           ))}
         </ol>
@@ -786,7 +852,7 @@ function Results({
 }
 
 /** "What does it mean?" for the useful phrases of the scene (practice only, not ranked). */
-export function PhraseQuiz({ scene }: { scene: Scene }) {
+export function PhraseQuiz({ scene, onAnswer }: { scene: Scene; onAnswer?: (text: string, line: string, ok: boolean) => void }) {
   const questions = useMemo(() => {
     const others = SCENES.flatMap((s) => s.phrases).filter((p) => !scene.phrases.some((q) => q.text === p.text));
     return scene.phrases.map((p, i) => {
@@ -814,7 +880,11 @@ export function PhraseQuiz({ scene }: { scene: Scene }) {
                 const chosen = picked[i];
                 const state = !chosen ? '' : o.meaning === q.phrase.meaning ? ' is-right' : chosen === o.meaning ? ' is-wrong' : '';
                 return (
-                  <button key={o.meaning} type="button" className={`btn btn--ghost sc-opt${state}`} disabled={!!chosen} onClick={() => setPicked((x) => ({ ...x, [i]: o.meaning }))}>
+                  <button key={o.meaning} type="button" className={`btn btn--ghost sc-opt${state}`} disabled={!!chosen} onClick={() => {
+                      setPicked((x) => ({ ...x, [i]: o.meaning }));
+                      const line = scene.lines.find((l) => l.text.toLowerCase().includes(q.phrase.text.toLowerCase()))?.text ?? q.phrase.text;
+                      onAnswer?.(q.phrase.text, line, o.meaning === q.phrase.meaning);
+                    }}>
                     {o.meaning}
                   </button>
                 );
