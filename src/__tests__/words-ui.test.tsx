@@ -109,21 +109,16 @@ describe('Words', () => {
     click(byText('button', 'Done'));
     expect(container.textContent).toContain('Nothing to review right now');
 
-    // Practice anyway: answer anything until the round ends.
+    // Practice anyway, answering right. Box-2 words get "pick the English word" with this rng.
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.1);
     click(byText('button', 'Practice 5 words'));
+    rnd.mockRestore();
     expect(container.textContent).toContain('🎯 Practice');
-    for (let n = 0; n < 30 && !byText('button', 'Done'); n++) {
-      const option = container.querySelector('.quiz__option');
-      if (option) click(option);
-      else {
-        const form = container.querySelector('form');
-        const input = container.querySelector('input.input') as HTMLInputElement;
-        act(() => {
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'zzz');
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-        act(() => void form?.requestSubmit());
-      }
+    for (let n = 0; n < 5; n++) {
+      const prompt = container.querySelector('.words-intro__term')?.textContent;
+      const w = batch.find((b) => prompt === `“${b.item.es}”`)!;
+      click([...container.querySelectorAll('.quiz__option')].find((o) => o.textContent === w.item.term));
+      expect(container.querySelector('.feedback')?.className).toContain('feedback--ok');
       click(byText('button', 'Next'));
     }
     expect(container.textContent).toContain('review schedule did not change');
