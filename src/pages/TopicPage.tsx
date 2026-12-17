@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useParams } from 'react-router-dom';
 import { Es } from '../components/Es';
 import { Loading } from '../components/Loading';
+import { LessonTranslate } from '../components/translate/LessonTranslate';
 import { isLevelId, loadTopic } from '../content';
 import type { Level, Topic } from '../content/types';
 import { useProgress } from '../core/progress/ProgressContext';
@@ -70,9 +71,11 @@ export default function TopicPage() {
         ))}
       </nav>
       <p className="section-desc muted">{mod.description}</p>
-      <Suspense fallback={<Loading />}>
-        <Section key={`${topicKey}/${mod.id}`} level={level} topic={topic} topicKey={topicKey} onComplete={onComplete} />
-      </Suspense>
+      <LessonTranslate>
+        <Suspense fallback={<Loading />}>
+          <Section key={`${topicKey}/${mod.id}`} level={level} topic={topic} topicKey={topicKey} onComplete={onComplete} />
+        </Suspense>
+      </LessonTranslate>
       <div className="next-section">
         {next && (
           <Link className="btn" to={`/nivel/${level.id}/${topic.id}/${next.id}`}>
