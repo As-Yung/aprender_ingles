@@ -190,3 +190,12 @@
     display: none;
   }
 }
+
+.words-practice .words-goal__pick {
+  display: block;
+  margin: 0.5rem 0;
+}
+
+.words-list__practice {
+  margin-bottom: 0.75rem;
+}

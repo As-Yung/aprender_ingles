@@ -11,26 +11,34 @@ import { reportActivity } from '../rewards/events';
 import {
   GOALS,
   KIND_INFO,
+  PRACTICE_SCOPES,
+  PRACTICE_SIZES,
   STATUS_INFO,
   addLearnedToday,
   buildQuestion,
   collectWords,
   getGoal,
   getLearnedToday,
+  seenWords,
   isCorrect,
   kindFor,
   pickDue,
   pickNew,
+  pickPractice,
   setGoal,
   suggestedLevel,
   wordStatus,
+  type PracticeScope,
   type WordEntry,
   type WordQuestion,
   type WordStatus,
 } from './logic';
 import './words.css';
 
-type View = { kind: 'home' } | { kind: 'learn'; words: WordEntry[] } | { kind: 'review'; words: WordEntry[] };
+type QuizMode = 'learn' | 'review' | 'practice';
+type View = { kind: 'home' } | { kind: 'learn'; words: WordEntry[] } | { kind: 'review' | 'practice'; words: WordEntry[] };
+
+const SESSION_TITLE: Record<QuizMode, string> = { learn: '📚 Learn new words', review: '🔁 Review', practice: '🎯 Practice' };
 
 /**
  * 🧠 Words: aprende palabras nuevas del temario (A1–C2) en tandas pequeñas y repásalas
@@ -57,13 +65,15 @@ export default function WordsPage() {
 
   if (!levels) return <p className="muted">Loading words…</p>;
   if (view.kind === 'learn') return <LearnSession key={view.words[0]?.key} words={view.words} pool={words} onExit={() => setView({ kind: 'home' })} />;
-  if (view.kind === 'review') return <ReviewSession words={view.words} pool={words} onExit={() => setView({ kind: 'home' })} />;
+  if (view.kind === 'review' || view.kind === 'practice')
+    return <QuizSession key={view.words[0]?.key} mode={view.kind} words={view.words} pool={words} onExit={() => setView({ kind: 'home' })} />;
   return (
     <WordsHome
       words={words}
       defaultLevel={suggestedLevel(data.topics)}
       onLearn={(w) => setView({ kind: 'learn', words: w })}
       onReview={(w) => setView({ kind: 'review', words: w })}
+      onPractice={(w) => setView({ kind: 'practice', words: w })}
     />
   );
 }
@@ -75,11 +85,13 @@ function WordsHome({
   defaultLevel,
   onLearn,
   onReview,
+  onPractice,
 }: {
   words: WordEntry[];
   defaultLevel: LevelId;
   onLearn: (w: WordEntry[]) => void;
   onReview: (w: WordEntry[]) => void;
+  onPractice: (w: WordEntry[]) => void;
 }) {
   const { data } = useProgress();
   const [level, setLevel] = useState<LevelId | 'all'>(defaultLevel);
@@ -94,6 +106,10 @@ function WordsHome({
   const left = Math.max(0, goal - learnedToday);
   const batch = pickNew(words, data.srs, level, Math.min(5, left || 5));
   const goalPct = Math.min(100, Math.round((learnedToday / goal) * 100));
+  const [pLevel, setPLevel] = useState<LevelId | 'all'>('all');
+  const [pScope, setPScope] = useState<PracticeScope>('all');
+  const [pSize, setPSize] = useState<number>(PRACTICE_SIZES[0]);
+  const practicePool = seenWords(words, data.srs, pLevel, pScope);
 
   const shown = words.filter((w) => {
     if (w.levelId !== browse) return false;
@@ -205,6 +221,49 @@ function WordsHome({
             Words you miss also go to <Link to="/repaso">🐛 Bug Hunt</Link>.
           </p>
         </div>
+
+        <div className="card words-card words-practice">
+          <h2>🎯 Practice anytime</h2>
+          {stats.studied ? (
+            <>
+              <p className="muted small">
+                Go over words you have already seen, whenever you want, even if they are not due. It does not change your review schedule.
+              </p>
+              <div className="row words-levels" role="group" aria-label="Level to practice">
+                <LevelChip id="all" label="All" active={pLevel === 'all'} onClick={() => setPLevel('all')} />
+                {LEVELS.map((l) => (
+                  <LevelChip key={l.id} id={l.id} label={l.name} color={l.color} active={pLevel === l.id} onClick={() => setPLevel(l.id)} />
+                ))}
+              </div>
+              <div className="row words-levels" role="group" aria-label="Which words">
+                {(Object.keys(PRACTICE_SCOPES) as PracticeScope[]).map((sc) => (
+                  <button key={sc} type="button" className={`chip ${pScope === sc ? 'is-selected' : ''}`} onClick={() => setPScope(sc)}>
+                    {PRACTICE_SCOPES[sc].emoji} {PRACTICE_SCOPES[sc].label}
+                  </button>
+                ))}
+              </div>
+              <label className="words-goal__pick">
+                Words per round{' '}
+                <select className="input input--small" value={pSize} onChange={(e) => setPSize(Number(e.target.value))}>
+                  {PRACTICE_SIZES.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {practicePool.length ? (
+                <button type="button" className="btn btn--big" onClick={() => onPractice(pickPractice(practicePool, pSize))}>
+                  🎯 Practice {Math.min(pSize, practicePool.length)} words
+                </button>
+              ) : (
+                <p className="muted">No seen words match. Try another level or filter.</p>
+              )}
+            </>
+          ) : (
+            <p className="muted">Learn your first words and you can practice them here anytime.</p>
+          )}
+        </div>
       </div>
 
       <h2 className="section-title">📊 By level</h2>
@@ -250,6 +309,15 @@ function WordsHome({
           </button>
         ))}
       </div>
+      {shown.some((w) => data.srs[w.key]) && (
+        <button
+          type="button"
+          className="btn btn--small words-list__practice"
+          onClick={() => onPractice(pickPractice(shown.filter((w) => data.srs[w.key]), 20))}
+        >
+          🎯 Practice these ({Math.min(20, shown.filter((w) => data.srs[w.key]).length)})
+        </button>
+      )}
       {shown.length ? (
         <ul className="words-list">
           {shown.map((w) => {
@@ -337,10 +405,6 @@ function LearnSession({ words, pool, onExit }: { words: WordEntry[]; pool: WordE
   return <QuizSession mode="learn" words={words} pool={pool} onExit={onExit} />;
 }
 
-function ReviewSession({ words, pool, onExit }: { words: WordEntry[]; pool: WordEntry[]; onExit: () => void }) {
-  return <QuizSession mode="review" words={words} pool={pool} onExit={onExit} />;
-}
-
 // ---------------------------------------------------------------- quiz común
 
 function SessionTop({ title, onExit }: { title: string; onExit: () => void }) {
@@ -358,17 +422,24 @@ function SessionTop({ title, onExit }: { title: string; onExit: () => void }) {
  * Cola de preguntas. Solo el primer intento de cada palabra cuenta para la repetición
  * espaciada; las falladas vuelven al final de la cola (más fáciles) hasta acertarlas.
  */
-function QuizSession({ mode, words, pool, onExit }: { mode: 'learn' | 'review'; words: WordEntry[]; pool: WordEntry[]; onExit: () => void }) {
-  const { getCard, reviewWord } = useProgress();
-  const [queue, setQueue] = useState<WordQuestion[]>(() =>
-    words.map((w) => buildQuestion(w, mode === 'learn' ? 'meaning' : kindFor(getCard(w.key)), pool)),
-  );
+function QuizSession({ mode, words, pool, onExit }: { mode: QuizMode; words: WordEntry[]; pool: WordEntry[]; onExit: () => void }) {
+  const { getCard, reviewWord, recordAnswer } = useProgress();
+  const makeQueue = () => words.map((w) => buildQuestion(w, mode === 'learn' ? 'meaning' : kindFor(getCard(w.key)), pool));
+  const [queue, setQueue] = useState<WordQuestion[]>(makeQueue);
   const [i, setI] = useState(0);
   const [given, setGiven] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const firstTry = useRef(new Map<string, boolean>());
   const [finished, setFinished] = useState(false);
   const q = queue[i];
+  const restart = () => {
+    firstTry.current = new Map();
+    setI(0);
+    setGiven(null);
+    setTyped('');
+    setFinished(false);
+    return makeQueue();
+  };
 
   useEffect(() => {
     if (q?.kind === 'listen' && given === null) void speak(q.word.item.term).catch(() => undefined);
@@ -385,7 +456,7 @@ function QuizSession({ mode, words, pool, onExit }: { mode: 'learn' | 'review'; 
     const pct = words.length ? Math.round((right / words.length) * 100) : 0;
     return (
       <div className="words">
-        <SessionTop onExit={onExit} title={mode === 'learn' ? '📚 Learn new words' : '🔁 Review'} />
+        <SessionTop onExit={onExit} title={SESSION_TITLE[mode]} />
         <div className="card center words-done">
           <p className="big">{pct >= 80 ? '🎉' : '💪'}</p>
           <div className="quiz-result__score">{pct}%</div>
@@ -395,7 +466,9 @@ function QuizSession({ mode, words, pool, onExit }: { mode: 'learn' | 'review'; 
           <p className="muted">
             {mode === 'learn'
               ? 'These words are now in your review deck. The ones you knew come back tomorrow; the ones you missed, later today.'
-              : 'Great! Each word you knew moves up a box and comes back later. Missed ones start again.'}
+              : mode === 'review'
+                ? 'Great! Each word you knew moves up a box and comes back later. Missed ones start again.'
+                : 'Nice practice! Your review schedule did not change. Missed words also went to Bug Hunt.'}
           </p>
           <div className="row words-center">
             {words.map((w) => (
@@ -404,9 +477,16 @@ function QuizSession({ mode, words, pool, onExit }: { mode: 'learn' | 'review'; 
               </span>
             ))}
           </div>
-          <button type="button" className="btn btn--big" onClick={onExit}>
-            Done
-          </button>
+          <div className="row words-center">
+            {mode === 'practice' && (
+              <button type="button" className="btn btn--big btn--ok" onClick={() => setQueue(restart())}>
+                🔁 Practice again
+              </button>
+            )}
+            <button type="button" className="btn btn--big" onClick={onExit}>
+              Done
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -418,7 +498,9 @@ function QuizSession({ mode, words, pool, onExit }: { mode: 'learn' | 'review'; 
     setGiven(value);
     if (!firstTry.current.has(q.word.key)) {
       firstTry.current.set(q.word.key, ok);
-      reviewWord(q.word.key, ok);
+      // Free practice doesn't move SRS boxes (no cramming), but misses still feed Bug Hunt.
+      if (mode === 'practice') recordAnswer(q.word.key, ok);
+      else reviewWord(q.word.key, ok);
     }
     if (!ok) setQueue((qs) => [...qs, buildQuestion(q.word, 'meaning', pool)]);
     void speak(q.word.item.term).catch(() => undefined);
@@ -434,7 +516,7 @@ function QuizSession({ mode, words, pool, onExit }: { mode: 'learn' | 'review'; 
 
   return (
     <div className="words">
-      <SessionTop onExit={onExit} title={mode === 'learn' ? '📚 Quick check' : '🔁 Review'} />
+      <SessionTop onExit={onExit} title={mode === 'learn' ? '📚 Quick check' : SESSION_TITLE[mode]} />
       <div className="progress-bar">
         <span style={{ width: `${Math.round((i / queue.length) * 100)}%` }} />
       </div>

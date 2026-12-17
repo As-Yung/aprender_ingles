@@ -73,6 +73,45 @@ export function pickDue(words: WordEntry[], srs: Record<string, SrsCard>, max = 
   return sortForReview(due, (w) => srs[w.key], now).slice(0, max);
 }
 
+export type PracticeScope = 'all' | 'learning' | 'learned';
+
+export const PRACTICE_SCOPES: Record<PracticeScope, { emoji: string; label: string }> = {
+  all: { emoji: '🔀', label: 'All seen words' },
+  learning: { emoji: '📖', label: 'Still learning' },
+  learned: { emoji: '✅', label: 'Learned' },
+};
+
+export const PRACTICE_SIZES = [10, 20, 30] as const;
+
+/** Palabras ya vistas (con tarjeta) que encajan con el nivel y el filtro, para repasar cuando se quiera. */
+export function seenWords(words: WordEntry[], srs: Record<string, SrsCard>, levelId: LevelId | 'all', scope: PracticeScope): WordEntry[] {
+  return words.filter((w) => {
+    const card = srs[w.key];
+    if (!card) return false;
+    if (levelId !== 'all' && w.levelId !== levelId) return false;
+    if (scope === 'learning') return !isLearned(card);
+    if (scope === 'learned') return isLearned(card);
+    return true;
+  });
+}
+
+/**
+ * Práctica libre: mezcla al azar palabras ya vistas, aunque no toque repasarlas.
+ * Evita repetir el mismo término en una tanda.
+ */
+export function pickPractice(candidates: WordEntry[], count: number, rng: Rng = Math.random): WordEntry[] {
+  const out: WordEntry[] = [];
+  const terms = new Set<string>();
+  for (const w of shuffle(candidates, rng)) {
+    if (out.length >= count) break;
+    const t = w.item.term.toLowerCase();
+    if (terms.has(t)) continue;
+    terms.add(t);
+    out.push(w);
+  }
+  return out;
+}
+
 /** Nivel sugerido: el del último tema que se practicó; si no hay, A1. */
 export function suggestedLevel(topics: Record<string, Record<string, { updatedAt: number }>>): LevelId {
   let best: { id: string; at: number } | null = null;
