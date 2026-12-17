@@ -3,7 +3,8 @@ import { readJson, writeJson } from '../security/storage';
 
 /**
  * Spanish help ("ayuda en español"): the platform is English-first for immersion.
- * - auto: Spanish translations are visible in A1–A2 and hidden (tap to reveal) from B1 up.
+ * - auto: Spanish translations are visible in A1–B1 and hidden (tap to reveal) from B2 up
+ *   (B1 added 2026-12 to make the jump from A2 more gradual).
  * - always: always visible.
  * - never: always hidden (tap to reveal).
  */
@@ -36,11 +37,11 @@ export function useSpanishHelp(): SpanishHelp {
 export function showSpanishFor(mode: SpanishHelp, levelId?: string): boolean {
   if (mode === 'always') return true;
   if (mode === 'never') return false;
-  return levelId === 'a1' || levelId === 'a2';
+  return levelId === 'a1' || levelId === 'a2' || levelId === 'b1';
 }
 
 export const SPANISH_HELP_LABEL: Record<SpanishHelp, string> = {
-  auto: 'Auto (A1–A2 only)',
+  auto: 'Auto (A1–B1 only)',
   always: 'Always',
   never: 'Never (tap to reveal)',
 };

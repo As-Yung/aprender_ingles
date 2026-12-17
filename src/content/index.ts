@@ -1,4 +1,4 @@
-import type { Level, LevelId, LevelMeta, Topic } from './types';
+import type { Explainer, Level, LevelId, LevelMeta, Topic } from './types';
 
 /** Metadatos ligeros (siempre cargados). El contenido de cada nivel se carga bajo demanda. */
 export const LEVELS: LevelMeta[] = [
@@ -19,6 +19,15 @@ const loaders: Record<LevelId, () => Promise<{ default: Level }>> = {
   c2: () => import('./levels/c2'),
 };
 
+const explainLoaders: Record<LevelId, () => Promise<{ default: Record<string, Explainer> }>> = {
+  a1: () => import('./explain/a1'),
+  a2: () => import('./explain/a2'),
+  b1: () => import('./explain/b1'),
+  b2: () => import('./explain/b2'),
+  c1: () => import('./explain/c1'),
+  c2: () => import('./explain/c2'),
+};
+
 const cache = new Map<LevelId, Promise<Level>>();
 
 export function isLevelId(id: string | undefined): id is LevelId {
@@ -28,7 +37,10 @@ export function isLevelId(id: string | undefined): id is LevelId {
 export function loadLevel(id: LevelId): Promise<Level> {
   let p = cache.get(id);
   if (!p) {
-    p = loaders[id]().then((m) => m.default);
+    p = Promise.all([loaders[id](), explainLoaders[id]()]).then(([m, e]) => ({
+      ...m.default,
+      topics: m.default.topics.map((t) => (e.default[t.id] ? { ...t, explain: e.default[t.id] } : t)),
+    }));
     cache.set(id, p);
   }
   return p;

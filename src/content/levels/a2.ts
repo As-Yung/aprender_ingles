@@ -1,5 +1,7 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { inOrder } from '../order';
+import { bridgeA2 } from './bridges';
 import { coreA2 } from './core/a2';
 import { techA2 } from './tech/a2';
 import { secAiA2 } from './tech/secai-a';
@@ -18,7 +20,8 @@ const a2: Level = {
     'Understand ads, menus and short messages.',
     'Briefly explain a technical failure and how you fixed it.',
   ],
-  topics: [
+  topics: inOrder('a2', [
+    bridgeA2,
     {
       id: 'past-simple',
       title: 'Last weekend',
@@ -251,7 +254,7 @@ const a2: Level = {
     techA2,
     secAiA2,
     dataA2,
-  ],
+  ]),
 };
 
 export default a2;

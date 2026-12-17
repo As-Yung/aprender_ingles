@@ -1,5 +1,7 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { inOrder } from '../order';
+import { bridgeB1 } from './bridges';
 import { coreB1 } from './core/b1';
 import { techB1 } from './tech/b1';
 import { secAiB1 } from './tech/secai-b';
@@ -18,7 +20,8 @@ const b1: Level = {
     'Give your opinion and briefly justify it.',
     'Join a stand-up: what you did, what you will do and what is blocking you.',
   ],
-  topics: [
+  topics: inOrder('b1', [
+    bridgeB1,
     {
       id: 'travel-future',
       title: 'Travel plans',
@@ -250,7 +253,7 @@ const b1: Level = {
     techB1,
     secAiB1,
     dataB1,
-  ],
+  ]),
 };
 
 export default b1;

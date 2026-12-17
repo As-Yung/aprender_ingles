@@ -1,5 +1,7 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { inOrder } from '../order';
+import { bridgeC1 } from './bridges';
 import { coreC1 } from './core/c1';
 import { techC1 } from './tech/c1';
 import { secAiC1 } from './tech/secai-c';
@@ -18,7 +20,8 @@ const c1: Level = {
     'Understand long, demanding texts and catch implicit meaning.',
     'Debate architecture decisions and technical trade-offs tactfully.',
   ],
-  topics: [
+  topics: inOrder('c1', [
+    bridgeC1,
     {
       id: 'debating-hedging',
       title: 'Debating with nuance',
@@ -250,7 +253,7 @@ const c1: Level = {
     techC1,
     secAiC1,
     dataC1,
-  ],
+  ]),
 };
 
 export default c1;
