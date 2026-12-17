@@ -78,4 +78,55 @@ describe('Words', () => {
     expect(container.textContent).toContain('1 word is waiting for review');
     expect(byText('.words-stat', 'learning')?.textContent).toContain('5');
   });
+
+  it('practices seen words anytime without changing the review schedule', async () => {
+    const batch = pickNew(collectWords(await loadAllLevels()), {}, 'a1', 5);
+    act(() =>
+      root.render(
+        <AuthProvider>
+          <ProgressProvider>
+            <MemoryRouter initialEntries={['/palabras']}>
+              <Routes>
+                <Route path="/palabras" element={<WordsPage />} />
+              </Routes>
+            </MemoryRouter>
+          </ProgressProvider>
+        </AuthProvider>,
+      ),
+    );
+    await settle(200);
+    expect(container.textContent).toContain('Learn your first words and you can practice them here anytime');
+
+    // Learn 5 words, all right: nothing is due until tomorrow.
+    click(byText('button', 'Learn 5 new words'));
+    for (let n = 0; n < 5; n++) click(byText('button', 'Got it'));
+    for (let n = 0; n < 5; n++) {
+      const w = batch.find((b) => b.item.term === container.querySelector('.words-intro__term')?.textContent)!;
+      click([...container.querySelectorAll('.quiz__option')].find((o) => o.textContent === w.item.es));
+      click(byText('button', 'Next'));
+    }
+    await settle();
+    click(byText('button', 'Done'));
+    expect(container.textContent).toContain('Nothing to review right now');
+
+    // Practice anyway, answering right. Box-2 words get "pick the English word" with this rng.
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    click(byText('button', 'Practice 5 words'));
+    rnd.mockRestore();
+    expect(container.textContent).toContain('🎯 Practice');
+    for (let n = 0; n < 5; n++) {
+      const prompt = container.querySelector('.words-intro__term')?.textContent;
+      const w = batch.find((b) => prompt === `“${b.item.es}”`)!;
+      click([...container.querySelectorAll('.quiz__option')].find((o) => o.textContent === w.item.term));
+      expect(container.querySelector('.feedback')?.className).toContain('feedback--ok');
+      click(byText('button', 'Next'));
+    }
+    expect(container.textContent).toContain('review schedule did not change');
+    expect(byText('button', 'Practice again')).toBeTruthy();
+    await settle();
+    click(byText('button', 'Done'));
+    // Still nothing due, and the 5 words keep their boxes.
+    expect(container.textContent).toContain('Nothing to review right now');
+    expect(byText('.words-stat', 'learning')?.textContent).toContain('5');
+  });
 });

@@ -11,6 +11,8 @@ import {
   kindFor,
   pickDue,
   pickNew,
+  pickPractice,
+  seenWords,
   suggestedLevel,
   wordStatus,
 } from '../modules/words/logic';
@@ -72,6 +74,27 @@ describe('words logic', () => {
     const t = buildQuestion(words[0]!, 'type', words);
     expect(isCorrect(t, `  ${words[0]!.item.term.toUpperCase()}! `)).toBe(true);
     expect(isCorrect(t, 'zzz')).toBe(false);
+  });
+
+  it('practice anytime picks seen words even when not due', async () => {
+    const words = collectWords(await loadAllLevels());
+    const a1 = words.filter((w) => w.levelId === 'a1').slice(0, 6);
+    const later = Date.now() + 10 * DAY;
+    const srs: Record<string, SrsCard> = {
+      [a1[0]!.key]: card(1, later),
+      [a1[1]!.key]: card(2, later),
+      [a1[2]!.key]: card(3, later),
+      [a1[3]!.key]: card(5, later),
+    };
+    expect(pickDue(words, srs)).toHaveLength(0);
+    expect(seenWords(words, srs, 'all', 'all')).toHaveLength(4);
+    expect(seenWords(words, srs, 'a1', 'learning').map((w) => w.key)).toEqual([a1[0]!.key, a1[1]!.key]);
+    expect(seenWords(words, srs, 'a1', 'learned')).toHaveLength(2);
+    expect(seenWords(words, srs, 'b1', 'all')).toHaveLength(0);
+    const pick = pickPractice(seenWords(words, srs, 'all', 'all'), 3);
+    expect(pick).toHaveLength(3);
+    expect(new Set(pick.map((w) => w.key)).size).toBe(3);
+    expect(pickPractice(seenWords(words, srs, 'all', 'all'), 10)).toHaveLength(4);
   });
 
   it('question gets harder as the box goes up', () => {
