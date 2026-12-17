@@ -50,6 +50,7 @@ export default function VisualCardsSection({ level, topic, onComplete }: Section
                     <strong>{v.term}</strong>
                     {v.ipa && <small className="ipa">/{v.ipa}/</small>}
                     <Es text={v.es} level={level.id} className="vcard__es" />
+                    <small className="vcard__ex">“{v.example}”</small>
                   </span>
                   <SpeakButton text={v.term} small />
                 </li>
@@ -75,6 +76,24 @@ export default function VisualCardsSection({ level, topic, onComplete }: Section
             </div>
           </article>
         ))}
+
+        {topic.explain && (
+          <article className="vcard vcard--simple">
+            <header className="vcard__header">
+              <span className="vcard__level" style={{ background: level.color }}>
+                {level.name}
+              </span>
+              <h3>🧸 In simple words</h3>
+            </header>
+            <p>{topic.explain.idea}</p>
+            <p className="vcard__ex">
+              ✔ {topic.explain.steps[topic.explain.steps.length - 1]?.en}
+            </p>
+            <p>
+              <strong>🧠 {topic.explain.remember}</strong>
+            </p>
+          </article>
+        )}
 
         <article className="vcard vcard--review">
           <header className="vcard__header">

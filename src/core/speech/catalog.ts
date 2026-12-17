@@ -51,6 +51,11 @@ export function collectSpeech(levels: Level[], labs: Partial<Record<string, Leve
       topic.notes.forEach((n) => {
         if (n.kind === 'examples') n.items.forEach((e) => add(0, e.en));
       });
+      if (topic.explain) {
+        topic.explain.steps.forEach((st) => add(0, st.en));
+        topic.explain.examples.forEach((e) => add(0, e.en));
+        topic.explain.mistakes.forEach((m) => add(0, m.right));
+      }
       const lab = labs[level.id]?.[topic.id];
       if (lab) {
         lab.chats.forEach((c) => {

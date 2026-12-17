@@ -1186,6 +1186,14 @@ summary:focus-visible {
   font-size: 0.85rem;
   color: #4b5563;
 }
+.vcard__ex {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: #374151;
+}
+.vcard--simple {
+  background: #fef3c7;
+}
 .vcard__points {
   margin: 0;
   padding-left: 20px;
@@ -1318,6 +1326,94 @@ summary:focus-visible {
 }
 .notebook__summary h3 {
   margin-top: 0;
+}
+
+/* ---------- “Explained simply” + grammar words ---------- */
+.explain {
+  border: 2px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  border-radius: var(--radius-lg, 14px);
+  padding: 14px 16px;
+  margin: 14px 0;
+}
+.explain__title {
+  margin: 0 0 8px;
+  color: var(--primary);
+}
+.explain__idea {
+  font-size: 1.05rem;
+}
+.explain__h {
+  margin: 1.1em 0 0.4em;
+}
+.explain__steps {
+  padding-left: 1.3em;
+}
+.explain__steps li {
+  padding: 5px 0;
+}
+.explain__tip {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.explain__why {
+  display: block;
+  font-size: 0.9rem;
+  margin-top: 2px;
+}
+.explain__mistakes {
+  list-style: none;
+  padding: 0;
+}
+.explain__mistakes li {
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--border);
+}
+.explain__wrong {
+  display: block;
+  color: #ef4444;
+  text-decoration: line-through;
+}
+.explain__right {
+  display: block;
+  color: #10b981;
+  font-weight: 600;
+}
+.callout--remember {
+  background: color-mix(in srgb, var(--accent, #a855f7) 14%, var(--surface));
+  font-weight: 600;
+}
+.grammar-words {
+  margin: 12px 0;
+  border: 1px dashed var(--border-strong, var(--border));
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+}
+.grammar-words summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.grammar-words dl {
+  margin: 8px 0 0;
+}
+.grammar-words__item {
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--border);
+}
+.grammar-words dt {
+  font-weight: 700;
+}
+.grammar-words dd {
+  margin: 2px 0 0;
+}
+.notes__heading--section {
+  border-top: 2px dashed var(--border);
+  padding-top: 0.8em;
+}
+.notebook__remember {
+  font-size: 0.95rem;
 }
 
 /* ---------- vocabulario ---------- */

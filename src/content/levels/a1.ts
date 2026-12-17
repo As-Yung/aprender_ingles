@@ -1,5 +1,6 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { inOrder } from '../order';
 import { coreA1 } from './core/a1';
 import { techA1 } from './tech/a1';
 import { secAiA1 } from './tech/secai-a';
@@ -18,7 +19,7 @@ const a1: Level = {
     'Understand very short texts about everyday topics.',
     'Introduce yourself to an engineering team and say what tech you work with.',
   ],
-  topics: [
+  topics: inOrder('a1', [
     {
       id: 'greetings-to-be',
       title: 'Greetings & introductions',
@@ -282,7 +283,7 @@ const a1: Level = {
     techA1,
     secAiA1,
     dataA1,
-  ],
+  ]),
 };
 
 export default a1;

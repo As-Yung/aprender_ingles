@@ -1,5 +1,7 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { inOrder } from '../order';
+import { bridgeB2 } from './bridges';
 import { coreB2 } from './core/b2';
 import { techB2 } from './tech/b2';
 import { secAiB2 } from './tech/secai-b';
@@ -18,7 +20,8 @@ const b2: Level = {
     'Take part in debates with reasonable fluency.',
     'Explain to a client how an IoT system works: data flow, failures and security.',
   ],
-  topics: [
+  topics: inOrder('b2', [
+    bridgeB2,
     {
       id: 'conditionals',
       title: 'What if…?',
@@ -254,7 +257,7 @@ const b2: Level = {
     techB2,
     secAiB2,
     dataB2,
-  ],
+  ]),
 };
 
 export default b2;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, loadAllLevels } from '../content';
+import { TOPIC_ORDER } from '../content/order';
 import type { Question } from '../content/types';
 
 const checkQuestions = (qs: Question[], where: string) => {
@@ -21,6 +22,17 @@ describe('contenido A1–C2', async () => {
 
   for (const level of levels) {
     describe(level.name, () => {
+      it('no hay explicaciones de temas que no existen', async () => {
+        const explain = (await import(`../content/explain/${level.id}.ts`)).default as Record<string, unknown>;
+        const ids = new Set(level.topics.map((t) => t.id));
+        Object.keys(explain).forEach((id) => expect(ids.has(id), id).toBe(true));
+      });
+
+      it('el orden de dificultad incluye todos los temas', () => {
+        expect(level.topics.map((t) => t.id)).toEqual(TOPIC_ORDER[level.id]);
+        if (level.id !== 'a1') expect(level.topics[0]!.id).toBe(`bridge-to-${level.id}`);
+      });
+
       it('tiene temas con ids únicos', () => {
         expect(level.topics.length).toBeGreaterThan(0);
         const ids = level.topics.map((t) => t.id);
@@ -44,6 +56,19 @@ describe('contenido A1–C2', async () => {
           checkQuestions(t.quiz, `${t.id} quiz`);
           checkQuestions(t.reading.questions, `${t.id} lectura`);
           expect(t.quiz.length).toBeGreaterThanOrEqual(5);
+        });
+
+        it(`${t.id}: tiene explicación fácil`, () => {
+          const e = t.explain;
+          expect(e, 'falta en src/content/explain/<nivel>.ts').toBeDefined();
+          if (!e) return;
+          expect(e.idea.length).toBeGreaterThan(20);
+          expect(e.when.length).toBeGreaterThanOrEqual(2);
+          expect(e.steps.length).toBeGreaterThanOrEqual(3);
+          expect(e.examples.length).toBeGreaterThanOrEqual(3);
+          expect(e.mistakes.length).toBeGreaterThanOrEqual(3);
+          expect(new Set(e.examples.map((x) => x.en)).size).toBe(e.examples.length);
+          expect(new Set(e.mistakes.map((x) => x.wrong)).size).toBe(e.mistakes.length);
         });
       }
     });

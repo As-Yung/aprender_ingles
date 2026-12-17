@@ -1,5 +1,7 @@
 import { q, v } from '../helpers';
 import type { Level } from '../types';
+import { inOrder } from '../order';
+import { bridgeC2 } from './bridges';
 import { coreC2 } from './core/c2';
 import { techC2 } from './tech/c2';
 import { secAiC2 } from './tech/secai-c';
@@ -18,7 +20,8 @@ const c2: Level = {
     'Write clear, cohesive and well-structured academic texts.',
     'Talk like a native engineer: slang, irony and technical phrasal verbs.',
   ],
-  topics: [
+  topics: inOrder('c2', [
+    bridgeC2,
     {
       id: 'idioms-nuance',
       title: 'Idioms & shades of meaning',
@@ -252,7 +255,7 @@ const c2: Level = {
     techC2,
     secAiC2,
     dataC2,
-  ],
+  ]),
 };
 
 export default c2;

@@ -55,6 +55,28 @@ export interface Reading {
   questions: Question[];
 }
 
+/**
+ * “Explained simply”: the topic's grammar told in plain Spanish, step by step,
+ * for people who are not used to grammar words. Lives in src/content/explain/<level>.ts
+ * (keyed by topic id) and is attached to each topic when the level loads.
+ */
+export interface Explainer {
+  /** The idea in one or two plain sentences (no grammar jargon). */
+  idea: string;
+  /** How it compares with Spanish, or a real-life picture that makes it click. */
+  compare: string;
+  /** Situations where you use it. */
+  when: string[];
+  /** Build a sentence little by little: each step adds one piece. */
+  steps: { tip: string; en: string; es: string }[];
+  /** Examples with a short “why” for each one. */
+  examples: { en: string; es: string; why: string }[];
+  /** Typical mistakes of Spanish speakers. */
+  mistakes: { wrong: string; right: string; why: string }[];
+  /** A trick to remember it. */
+  remember: string;
+}
+
 export interface Topic {
   id: string;
   title: string;
@@ -71,6 +93,8 @@ export interface Topic {
   quiz: Question[];
   /** Frases para dictado (comprensión auditiva). Si falta, se usan los ejemplos del vocabulario. */
   dictation?: string[];
+  /** Plain-language explanation (attached on load from src/content/explain). */
+  explain?: Explainer;
 }
 
 export interface Level {

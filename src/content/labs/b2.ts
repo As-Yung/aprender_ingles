@@ -1,6 +1,7 @@
 import { q } from '../helpers';
 import { chat, fix, flow } from './helpers';
 import type { LevelLabs } from './types';
+import { bridgeLabB2 } from './bridges';
 import { coreLabsB2 } from './core/b2';
 
 const b2: LevelLabs = {
@@ -229,6 +230,7 @@ const b2: LevelLabs = {
     },
   },
   ...coreLabsB2,
+  'bridge-to-b2': bridgeLabB2,
 };
 
 export default b2;
