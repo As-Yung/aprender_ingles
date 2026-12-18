@@ -1,6 +1,7 @@
 import type { SrsCard } from '../srs/leitner';
 import { sanitizeMediaWords, type MediaWordMap } from './mediaWords';
 import { sanitizeMisses, type MissMap } from './misses';
+import { sanitizePlacement, type PlacementResult } from '../../modules/placement/placement';
 
 export type MediaLevel = 'a1' | 'a2' | 'b1' | 'b2' | 'c1' | 'c2';
 const MEDIA_LEVELS: MediaLevel[] = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'];
@@ -30,6 +31,8 @@ export interface ProgressData {
   media: MediaMap;
   /** Words missed in songs/scenes (`media/<kind>/<term>`): meaning + line, for Bug Hunt. */
   mediaWords: MediaWordMap;
+  /** Last placement-test result (level to study) and past attempts. */
+  placement?: PlacementResult;
 }
 
 export const emptyProgress = (): ProgressData => ({
@@ -59,6 +62,8 @@ export function sanitizeProgress(raw: unknown): ProgressData {
   base.misses = sanitizeMisses(r.misses);
   base.media = sanitizeMedia(r.media);
   base.mediaWords = sanitizeMediaWords(r.mediaWords);
+  const placement = sanitizePlacement(r.placement);
+  if (placement) base.placement = placement;
   return base;
 }
 

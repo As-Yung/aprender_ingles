@@ -6,6 +6,7 @@ import { mediaKey, putMediaWord, type MediaKind, type MediaWord } from './mediaW
 import { applyAnswer } from './misses';
 import { bumpStreak, currentStreak, mergeStreak, previousDay } from './streak';
 import { LocalProgressRepository, SupabaseProgressRepository } from './repositories';
+import type { PlacementResult } from '../../modules/placement/placement';
 import { emptyProgress, type MediaLevel, type ProgressData, type ProgressRepository } from './types';
 
 interface ProgressState {
@@ -28,6 +29,8 @@ interface ProgressState {
   setMediaWordEs: (kind: MediaKind, term: string, es: string) => void;
   /** A streak freeze covered the missed days: the streak continues as if yesterday was active. */
   keepStreak: () => void;
+  /** Saves a finished placement test (it counts towards the day streak). */
+  recordPlacement: (result: PlacementResult) => void;
 }
 
 const ProgressContext = createContext<ProgressState | null>(null);
@@ -236,11 +239,16 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [update],
   );
 
+  const recordPlacement = useCallback(
+    (result: PlacementResult) => update((d) => withActivity({ ...d, placement: result })),
+    [update],
+  );
+
   const getCard = useCallback((wordKey: string) => data.srs[wordKey], [data]);
 
   const value = useMemo(
-    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, recordMediaWord, setMediaWordEs, keepStreak }),
-    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, recordMediaWord, setMediaWordEs, keepStreak],
+    () => ({ data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, recordMediaWord, setMediaWordEs, keepStreak, recordPlacement }),
+    [data, markSection, reviewWord, getCard, recordAnswer, recordActivity, recordMedia, recordMediaWord, setMediaWordEs, keepStreak, recordPlacement],
   );
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

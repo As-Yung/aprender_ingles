@@ -35,6 +35,7 @@ const ProfilePage = lazy(() => import('./modules/profile/ProfilePage'));
 const MyProfileRedirect = lazy(() => import('./modules/profile/ProfilePage').then((m) => ({ default: m.MyProfileRedirect })));
 const ExamsPage = lazy(() => import('./modules/exams/ExamsPage'));
 const ExamPage = lazy(() => import('./modules/exams/ExamPage'));
+const PlacementPage = lazy(() => import('./modules/placement/PlacementPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -83,6 +84,7 @@ export function App() {
                 <Route path="escenas/:sceneId" element={<ScenePlayPage />} />
                 <Route path="examenes" element={<ExamsPage />} />
                 <Route path="examenes/:levelId/:topicId" element={<ExamPage />} />
+                <Route path="prueba-nivel" element={<PlacementPage />} />
                 <Route path="audiolibros" element={<AudiobooksPage />} />
                 <Route path="audiolibros/pdf/:id" element={<UserBookPage />} />
                 <Route path="audiolibros/:bookId" element={<AudiobookPage />} />

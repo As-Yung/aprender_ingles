@@ -996,6 +996,16 @@ summary:focus-visible {
   font-weight: 800;
   color: var(--muted);
 }
+.level-card__you {
+  margin-left: auto;
+  margin-right: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--level, var(--primary));
+}
+.resume-card.placement-banner {
+  --level: var(--accent, var(--primary));
+}
 .level-card h2,
 .level-card h3,
 .topic-card h2 {
