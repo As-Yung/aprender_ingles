@@ -448,6 +448,15 @@ export default function DashboardPage() {
                 <small>Learn new words in small batches and review them with spaced repetition. {learnedWords} learned so far.</small>
               </span>
             </Link>
+            <Link to="/dictados" className="action-card">
+              <span className="action-card__icon" aria-hidden="true">
+                ✍️
+              </span>
+              <span>
+                <strong>Dictation</strong>
+                <small>Listen to a word or sentence and type it. See word by word what you got right to train your ear.</small>
+              </span>
+            </Link>
             <Link to="/voz" className="game-banner game-banner--voice">
               <span className="game-banner__emoji" aria-hidden="true">
                 🔊

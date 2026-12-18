@@ -85,6 +85,7 @@ function LayoutInner() {
         { to: '/hablar', icon: '🎙️', label: 'Talk', hint: 'Voice chat with an AI partner' },
         { to: '/palabras', icon: '🧠', label: 'Words', hint: 'Learn and review vocabulary', badge: dueWords },
         { to: '/repaso', icon: '🐛', label: 'Bug Hunt', hint: 'Fix your past mistakes', badge: bugs },
+        { to: '/dictados', icon: '✍️', label: 'Dictation', hint: 'Listen and type what you hear' },
         { to: '/audiolibros', icon: '🎧', label: 'Audiobooks', hint: 'Listen and read, English + Spanish' },
         { to: '/voz', icon: '🔊', label: 'Voice', hint: 'Listen and speak', },
         { to: '/examenes', icon: '📝', label: 'Exams', hint: 'Pass each lesson' },
