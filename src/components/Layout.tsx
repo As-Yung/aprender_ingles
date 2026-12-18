@@ -88,6 +88,7 @@ function LayoutInner() {
         { to: '/audiolibros', icon: '🎧', label: 'Audiobooks', hint: 'Listen and read, English + Spanish' },
         { to: '/voz', icon: '🔊', label: 'Voice', hint: 'Listen and speak', },
         { to: '/examenes', icon: '📝', label: 'Exams', hint: 'Pass each lesson' },
+        { to: '/prueba-nivel', icon: '🎯', label: 'Level test', hint: 'Find your English level (A1–C2)' },
         { to: '/ia', icon: '🤖', label: 'AI tutor', hint: 'Ask questions in English' },
       ],
     },
