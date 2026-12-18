@@ -166,6 +166,13 @@
   right: 6px;
   z-index: 2;
 }
+.bug-card__gt {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 2;
+  font-size: 0.75rem;
+}
 .bugs-pips {
   display: inline-flex;
   gap: 4px;

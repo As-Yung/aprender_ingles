@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SpeakButton } from '../../components/SpeakButton';
+import { translateWord, useFillMediaMeanings } from '../../components/translate/useMediaBugs';
+import { googleTranslateUrl } from '../audiobooks/dictionary';
 import { LEVELS, isLevelId, loadLevel } from '../../content';
 import type { Level } from '../../content/types';
 import { useProgress } from '../../core/progress/ProgressContext';
-import { isMediaKey } from '../../core/progress/mediaWords';
+import { isMediaKey, type MediaKind } from '../../core/progress/mediaWords';
 import { MASTER_AFTER, isMastered } from '../../core/progress/misses';
 import { speak, stopSpeaking } from '../../core/speech/speech';
 import { sonar } from '../vocab-game/fx';
@@ -29,6 +31,7 @@ import './review.css';
  */
 export default function ReviewPage() {
   const { data } = useProgress();
+  useFillMediaMeanings();
   const [levels, setLevels] = useState<Level[] | null>(null);
   const [filter, setFilter] = useState<string>('todos');
   const [session, setSession] = useState<ReviewWord[] | null>(null);
@@ -179,11 +182,26 @@ function Pips({ ok }: { ok: number }) {
 
 function BugCard({ word }: { word: ReviewWord }) {
   const [flipped, setFlipped] = useState(false);
+  const { setMediaWordEs } = useProgress();
+  // Song/scene words saved without Spanish: translate when the card is flipped (null = trying, false = failed).
+  const [es, setEs] = useState<string | null | false>('');
   const { item, record } = word;
+  const meaning = item.es || es || '';
   const level = LEVELS.find((l) => l.id === word.levelId) ?? MEDIA_GROUPS[word.levelId as keyof typeof MEDIA_GROUPS];
+  const flip = () => {
+    setFlipped((f) => !f);
+    if (flipped || item.es || es !== '' || !isMediaKey(word.key)) return;
+    setEs(null);
+    void translateWord(item.term)
+      .catch(() => null)
+      .then((t) => {
+        setEs(t || false);
+        if (t) setMediaWordEs(word.levelId as MediaKind, item.term, t);
+      });
+  };
   return (
     <div className={`bug-card ${flipped ? 'is-flipped' : ''} ${record.count >= 3 ? 'is-angry' : ''}`}>
-      <button type="button" className="bug-card__inner" onClick={() => setFlipped((f) => !f)} aria-label={`${item.term}. Tap to see the translation`}>
+      <button type="button" className="bug-card__inner" onClick={flip} aria-label={`${item.term}. Tap to see the translation`}>
         <span className="bug-card__front">
           <span className="bug-card__badge" style={{ background: level?.color }}>
             {word.levelName}
@@ -198,7 +216,7 @@ function BugCard({ word }: { word: ReviewWord }) {
           <Pips ok={record.ok} />
         </span>
         <span className="bug-card__back">
-          <strong>{item.es || '—'}</strong>
+          <strong>{meaning || (es === null ? 'Translating…' : '—')}</strong>
           <span className="bug-card__example">“{item.example}”</span>
           {item.exampleEs && <span className="muted">{item.exampleEs}</span>}
           <small className="muted">
@@ -206,6 +224,11 @@ function BugCard({ word }: { word: ReviewWord }) {
           </small>
         </span>
       </button>
+      {flipped && !meaning && es === false && (
+        <a className="bug-card__gt" href={googleTranslateUrl(item.term)} target="_blank" rel="noreferrer">
+          Google Translate ↗
+        </a>
+      )}
       <span className="bug-card__speak">
         <SpeakButton text={flipped ? item.example : item.term} small />
       </span>
