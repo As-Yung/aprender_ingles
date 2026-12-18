@@ -19,9 +19,11 @@ const ArcadePage = lazy(() => import('./modules/arcade/ArcadePage'));
 const PlayPage = lazy(() => import('./modules/arcade/PlayPage'));
 const ReviewPage = lazy(() => import('./modules/review/ReviewPage'));
 const WordsPage = lazy(() => import('./modules/words/WordsPage'));
+const DictationPage = lazy(() => import('./modules/dictation/DictationPage'));
 const AiTutorPage = lazy(() => import('./modules/ai-tutor/AiTutorPage'));
 const VoiceChatPage = lazy(() => import('./modules/voice-chat/VoiceChatPage'));
 const PronunciationPage = lazy(() => import('./modules/pronunciation/PronunciationPage'));
+const WritingPage = lazy(() => import('./modules/writing/WritingPage'));
 const SongsPage = lazy(() => import('./modules/songs/SongsPage'));
 const SongPlayPage = lazy(() => import('./modules/songs/SongPlayPage'));
 const ScenesPage = lazy(() => import('./modules/scenes/ScenesPage'));
@@ -35,6 +37,7 @@ const ProfilePage = lazy(() => import('./modules/profile/ProfilePage'));
 const MyProfileRedirect = lazy(() => import('./modules/profile/ProfilePage').then((m) => ({ default: m.MyProfileRedirect })));
 const ExamsPage = lazy(() => import('./modules/exams/ExamsPage'));
 const ExamPage = lazy(() => import('./modules/exams/ExamPage'));
+const PlacementPage = lazy(() => import('./modules/placement/PlacementPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -74,15 +77,18 @@ export function App() {
                 <Route path="arcade/:gameId" element={<PlayPage />} />
                 <Route path="repaso" element={<ReviewPage />} />
                 <Route path="palabras" element={<WordsPage />} />
+                <Route path="dictados" element={<DictationPage />} />
                 <Route path="ia" element={<AiTutorPage />} />
                 <Route path="hablar" element={<VoiceChatPage />} />
                 <Route path="pronunciacion" element={<PronunciationPage />} />
+                <Route path="escribir" element={<WritingPage />} />
                 <Route path="canciones" element={<SongsPage />} />
                 <Route path="canciones/:songId" element={<SongPlayPage />} />
                 <Route path="escenas" element={<ScenesPage />} />
                 <Route path="escenas/:sceneId" element={<ScenePlayPage />} />
                 <Route path="examenes" element={<ExamsPage />} />
                 <Route path="examenes/:levelId/:topicId" element={<ExamPage />} />
+                <Route path="prueba-nivel" element={<PlacementPage />} />
                 <Route path="audiolibros" element={<AudiobooksPage />} />
                 <Route path="audiolibros/pdf/:id" element={<UserBookPage />} />
                 <Route path="audiolibros/:bookId" element={<AudiobookPage />} />

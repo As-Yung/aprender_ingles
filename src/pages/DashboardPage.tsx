@@ -97,11 +97,15 @@ export default function DashboardPage() {
   }, []);
   const totalGames = GAMES.length + 1;
   const overall = levels.length ? Math.round(levels.reduce((a, l) => a + pct(l), 0) / levels.length) : 0;
-  // Suggested next level: the first one that isn't finished yet.
-  const nextLevel = LEVELS.find((m) => {
+  // Suggested next level: the first one that isn't finished yet, starting at the placement-test level.
+  const placed = data.placement?.level;
+  const unfinished = (m: (typeof LEVELS)[number]) => {
     const lv = levels.find((l) => l.id === m.id);
     return !lv || pct(lv) < 100;
-  });
+  };
+  const fromPlaced = placed ? LEVELS.slice(LEVELS.findIndex((m) => m.id === placed)) : LEVELS;
+  const nextLevel = fromPlaced.find(unfinished) ?? LEVELS.find(unfinished);
+  const placedMeta = placed ? LEVELS.find((m) => m.id === placed) : undefined;
 
   const levelGrid = (
     <div className="level-grid">
@@ -112,6 +116,7 @@ export default function DashboardPage() {
           <Link key={meta.id} to={`/nivel/${meta.id}`} className="level-card" style={{ ['--level' as string]: meta.color }}>
             <div className="level-card__top">
               <span className="level-card__badge">{meta.name}</span>
+              {meta.id === placed && <span className="level-card__you">🎯 Your level</span>}
               <span className="level-card__pct">{p}%</span>
             </div>
             <h3>{meta.label}</h3>
@@ -195,6 +200,20 @@ export default function DashboardPage() {
       <div className="subtab-panel" role="tabpanel" id={`homepanel-${tab}`} aria-labelledby={`hometab-${tab}`} key={tab}>
         {tab === 'overview' && (
           <>
+            {!data.placement && !resume && (
+              <Link to="/prueba-nivel" className="resume-card placement-banner">
+                <span className="resume-card__emoji" aria-hidden="true">
+                  🎯
+                </span>
+                <span className="resume-card__body">
+                  <small className="eyebrow">New here? Don't start from zero</small>
+                  <strong>Take the level test to find your level (A1–C2)</strong>
+                </span>
+                <span className="resume-card__cta" aria-hidden="true">
+                  Start ➜
+                </span>
+              </Link>
+            )}
             {resumeCard}
             <h2 className="section-title">🚀 Quick start</h2>
             <div className="quick-grid">
@@ -211,6 +230,19 @@ export default function DashboardPage() {
                   </span>
                 </Link>
               )}
+              <Link to="/prueba-nivel" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🎯
+                </span>
+                <span>
+                  <strong>Level test</strong>
+                  <small>
+                    {placedMeta
+                      ? `Your level: ${placedMeta.name} · ${placedMeta.label}. Take it again any time to check your progress.`
+                      : 'A short test that finds your English level, from A1 to C2.'}
+                  </small>
+                </span>
+              </Link>
               <Link to="/examenes" className="action-card">
                 <span className="action-card__icon" aria-hidden="true">
                   📝
@@ -334,6 +366,15 @@ export default function DashboardPage() {
                   <small>A real spoken conversation with a natural voice: coffee chats, stand-ups, job interviews and more. Just speak, it listens and gently corrects you.</small>
                 </span>
               </Link>
+              <Link to="/escribir" className="game-banner game-banner--write">
+                <span className="game-banner__emoji" aria-hidden="true">
+                  ✍️
+                </span>
+                <span>
+                  <strong>Writing · write &amp; get corrected</strong>
+                  <small>Write a short text in English and get every mistake fixed and explained in Spanish.</small>
+                </span>
+              </Link>
               <Link to="/premios" className="game-banner game-banner--rewards">
                 <span className="game-banner__emoji" aria-hidden="true">
                   🎁
@@ -446,6 +487,15 @@ export default function DashboardPage() {
               <span>
                 <strong>Words · {dueWords} due</strong>
                 <small>Learn new words in small batches and review them with spaced repetition. {learnedWords} learned so far.</small>
+              </span>
+            </Link>
+            <Link to="/dictados" className="action-card">
+              <span className="action-card__icon" aria-hidden="true">
+                ✍️
+              </span>
+              <span>
+                <strong>Dictation</strong>
+                <small>Listen to a word or sentence and type it. See word by word what you got right to train your ear.</small>
               </span>
             </Link>
             <Link to="/voz" className="game-banner game-banner--voice">

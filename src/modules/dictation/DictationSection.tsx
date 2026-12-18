@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
-import { canPlayAudio, similarity, speak } from '../../core/speech/speech';
+import { canPlayAudio, speak } from '../../core/speech/speech';
 import type { SectionProps } from '../types';
+import { DiffLegend, DiffView } from './DiffView';
+import { PASS, hintFor, scoreAnswer, type DiffToken } from './logic';
+import './dictation.css';
 
+/** Dictation inside a lesson: the topic's sentences, with the same word-by-word correction as /dictados. */
 export default function DictationSection({ topic, onComplete }: SectionProps) {
   const sentences = useMemo(
     () => (topic.dictation?.length ? topic.dictation : topic.vocabulary.slice(0, 6).map((v) => v.example)),
@@ -9,7 +13,8 @@ export default function DictationSection({ topic, onComplete }: SectionProps) {
   );
   const [i, setI] = useState(0);
   const [typed, setTyped] = useState('');
-  const [score, setScore] = useState<number | null>(null);
+  const [hint, setHint] = useState(false);
+  const [result, setResult] = useState<{ diff: DiffToken[]; score: number } | null>(null);
   const [scores, setScores] = useState<number[]>([]);
   const sentence = sentences[i];
 
@@ -42,14 +47,18 @@ export default function DictationSection({ topic, onComplete }: SectionProps) {
         <button className="btn btn--ghost" type="button" onClick={() => void speak(sentence, { rate: 0.7 })}>
           🐢 Slow
         </button>
+        <button className="btn btn--ghost" type="button" onClick={() => setHint(true)} disabled={hint || !!result} title="Shows the first letter of each word (max score 70%)">
+          💡 Hint
+        </button>
       </div>
+      {hint && !result && <p className="dict-hint">{hintFor(sentence)}</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (score !== null) return;
-          const s = similarity(sentence, typed);
-          setScore(s);
-          setScores((x) => [...x, s]);
+          if (result || !typed.trim()) return;
+          const r = scoreAnswer(sentence, typed, hint);
+          setResult(r);
+          setScores((x) => [...x, r.score]);
         }}
       >
         <textarea
@@ -61,24 +70,27 @@ export default function DictationSection({ topic, onComplete }: SectionProps) {
           placeholder="Type what you hear…"
           aria-label="Dictation"
           spellCheck={false}
-          disabled={score !== null}
+          disabled={result !== null}
         />
-        {score === null ? (
+        {result === null ? (
           <button className="btn" type="submit">
             Check
           </button>
         ) : (
-          <div className={score >= 0.85 ? 'feedback feedback--ok' : 'feedback feedback--bad'} role="status">
-            <strong>{Math.round(score * 100)}% match</strong>
+          <div className={result.score >= PASS ? 'feedback feedback--ok' : 'feedback feedback--bad'} role="status">
+            <strong>{Math.round(result.score * 100)}% match</strong>
+            <DiffView diff={result.diff} />
             <p>Answer: “{sentence}”</p>
+            <DiffLegend />
             <button
               className="btn"
               type="button"
               onClick={() => {
                 setTyped('');
-                setScore(null);
+                setResult(null);
+                setHint(false);
                 if (i + 1 >= sentences.length) {
-                  onComplete(Math.round(([...scores].reduce((a, b) => a + b, 0) / scores.length) * 100));
+                  onComplete(Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100));
                 }
                 setI(i + 1);
               }}

@@ -14,7 +14,8 @@ try {
   const { loadAllLabs } = await server.ssrLoadModule('/src/content/labs/index.ts');
   const { collectSpeech } = await server.ssrLoadModule('/src/core/speech/catalog.ts');
   const { audiobookSpeech } = await server.ssrLoadModule('/src/modules/audiobooks/catalog.ts');
-  const items = collectSpeech(await loadAllLevels(), await loadAllLabs(), audiobookSpeech());
+  const { placementSpeech } = await server.ssrLoadModule('/src/modules/placement/bank.ts');
+  const items = collectSpeech(await loadAllLevels(), await loadAllLabs(), [...audiobookSpeech(), ...placementSpeech()]);
   mkdirSync(dirname(outFile), { recursive: true });
   writeFileSync(outFile, JSON.stringify(items, null, 0));
   console.log(`✔ ${items.length} frases → ${outFile}`);
