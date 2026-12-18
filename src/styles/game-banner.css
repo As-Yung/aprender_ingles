@@ -136,3 +136,14 @@
 .game-banner--talk small {
   color: #dcfce7;
 }
+
+.game-banner--write {
+  border-color: #d97706;
+  background: linear-gradient(120deg, #431407, #9a3412 60%, #1e1b4b);
+}
+.game-banner--write strong {
+  color: #fed7aa;
+}
+.game-banner--write small {
+  color: #ffedd5;
+}
