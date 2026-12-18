@@ -272,6 +272,69 @@ export default function DashboardPage() {
                   <small>A voice call with an AI partner: just speak, it answers with a natural voice and corrects you.</small>
                 </span>
               </Link>
+              <Link to="/pronunciacion" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🗣️
+                </span>
+                <span>
+                  <strong>Pronunciation</strong>
+                  <small>Read a sentence aloud and see which words you said wrong, with a score for each one.</small>
+                </span>
+              </Link>
+              <Link to="/escribir" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  ✍️
+                </span>
+                <span>
+                  <strong>Writing</strong>
+                  <small>Write a short text and get it corrected, with explanations in Spanish.</small>
+                </span>
+              </Link>
+              <Link to="/dictados" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🎧
+                </span>
+                <span>
+                  <strong>Dictation</strong>
+                  <small>Listen and type what you hear, with word-by-word correction.</small>
+                </span>
+              </Link>
+              <Link to="/audiolibros" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  📖
+                </span>
+                <span>
+                  <strong>Audiobooks</strong>
+                  <small>Listen and read books side by side in English and Spanish.</small>
+                </span>
+              </Link>
+              <Link to="/voz" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🔊
+                </span>
+                <span>
+                  <strong>Voice</strong>
+                  <small>Choose the voice that reads words, phrases and dialogues, and its speed.</small>
+                </span>
+              </Link>
+              <Link to="/repaso" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🐛
+                </span>
+                <span>
+                  <strong>Bug Hunt</strong>
+                  <small>{bugs > 0 ? `${bugs} past mistakes waiting to be fixed.` : 'Fix your past mistakes so they never come back.'}</small>
+                </span>
+              </Link>
+              <Link to="/ia" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🤖
+                </span>
+                <span>
+                  <strong>AI tutor</strong>
+                  <small>Ask any question about English and get a clear answer.</small>
+                </span>
+              </Link>
               <button type="button" className="action-card" onClick={() => selectTab('games')}>
                 <span className="action-card__icon" aria-hidden="true">
                   🎮
@@ -306,6 +369,24 @@ export default function DashboardPage() {
                 <span>
                   <strong>Ranked PvP</strong>
                   <small>Battle another learner on the same song or scene and climb from Bronze to Master.</small>
+                </span>
+              </Link>
+              <Link to="/duelo" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🤺
+                </span>
+                <span>
+                  <strong>Duel</strong>
+                  <small>Challenge a friend to a head-to-head word battle.</small>
+                </span>
+              </Link>
+              <Link to="/premios" className="action-card">
+                <span className="action-card__icon" aria-hidden="true">
+                  🎁
+                </span>
+                <span>
+                  <strong>Rewards</strong>
+                  <small>Open chests, collect stickers and complete quests.</small>
                 </span>
               </Link>
               <button type="button" className="action-card" onClick={() => selectTab('review')}>
