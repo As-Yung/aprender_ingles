@@ -334,6 +334,15 @@ export default function DashboardPage() {
                   <small>A real spoken conversation with a natural voice: coffee chats, stand-ups, job interviews and more. Just speak, it listens and gently corrects you.</small>
                 </span>
               </Link>
+              <Link to="/escribir" className="game-banner game-banner--write">
+                <span className="game-banner__emoji" aria-hidden="true">
+                  ✍️
+                </span>
+                <span>
+                  <strong>Writing · write &amp; get corrected</strong>
+                  <small>Write a short text in English and get every mistake fixed and explained in Spanish.</small>
+                </span>
+              </Link>
               <Link to="/premios" className="game-banner game-banner--rewards">
                 <span className="game-banner__emoji" aria-hidden="true">
                   🎁
