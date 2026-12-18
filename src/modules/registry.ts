@@ -52,6 +52,13 @@ export const MODULES: LearningModule[] = [
     component: lazy(() => import('./conversation/ConversationSection')),
   },
   {
+    id: 'pronunciacion',
+    label: 'Pronunciation',
+    emoji: '🗣️',
+    description: 'Say phrases out loud and see which words were not clear.',
+    component: lazy(() => import('./pronunciation/PronunciationSection')),
+  },
+  {
     id: 'lectura',
     label: 'Guided reading',
     emoji: '📖',
