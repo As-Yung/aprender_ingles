@@ -83,6 +83,7 @@ function LayoutInner() {
       label: 'Learn',
       items: [
         { to: '/hablar', icon: '🎙️', label: 'Talk', hint: 'Voice chat with an AI partner' },
+        { to: '/pronunciacion', icon: '🗣️', label: 'Pronunciation', hint: 'See which words you said wrong' },
         { to: '/escribir', icon: '✍️', label: 'Writing', hint: 'Write and get corrections in Spanish' },
         { to: '/palabras', icon: '🧠', label: 'Words', hint: 'Learn and review vocabulary', badge: dueWords },
         { to: '/repaso', icon: '🐛', label: 'Bug Hunt', hint: 'Fix your past mistakes', badge: bugs },

@@ -22,6 +22,7 @@ const WordsPage = lazy(() => import('./modules/words/WordsPage'));
 const DictationPage = lazy(() => import('./modules/dictation/DictationPage'));
 const AiTutorPage = lazy(() => import('./modules/ai-tutor/AiTutorPage'));
 const VoiceChatPage = lazy(() => import('./modules/voice-chat/VoiceChatPage'));
+const PronunciationPage = lazy(() => import('./modules/pronunciation/PronunciationPage'));
 const WritingPage = lazy(() => import('./modules/writing/WritingPage'));
 const SongsPage = lazy(() => import('./modules/songs/SongsPage'));
 const SongPlayPage = lazy(() => import('./modules/songs/SongPlayPage'));
@@ -79,6 +80,7 @@ export function App() {
                 <Route path="dictados" element={<DictationPage />} />
                 <Route path="ia" element={<AiTutorPage />} />
                 <Route path="hablar" element={<VoiceChatPage />} />
+                <Route path="pronunciacion" element={<PronunciationPage />} />
                 <Route path="escribir" element={<WritingPage />} />
                 <Route path="canciones" element={<SongsPage />} />
                 <Route path="canciones/:songId" element={<SongPlayPage />} />
