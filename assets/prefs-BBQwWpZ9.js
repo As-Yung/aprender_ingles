@@ -1,0 +1,1 @@
+import{r as e,t}from"./storage-Da8SRJeY.js";var n=`scenes.level`,r=[`a1`,`a2`,`b1`,`b2`,`c1`,`c2`];function i(){let e=t(`local`,n,`a2`);return r.includes(e)?e:`a2`}var a=t=>e(`local`,n,t),o=`scenes.subtitles`,s=()=>t(`local`,o,!0)!==!1,c=t=>e(`local`,o,t);export{c as i,s as n,a as r,i as t};
