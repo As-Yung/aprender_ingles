@@ -1,0 +1,1 @@
+var e=(e,t,n,r,i,a,o)=>({idea:e,compare:t,when:n,steps:r.map(([e,t,n])=>({tip:e,en:t,es:n})),examples:i.map(([e,t,n])=>({en:e,es:t,why:n})),mistakes:a.map(([e,t,n])=>({wrong:e,right:t,why:n})),remember:o});export{e as t};

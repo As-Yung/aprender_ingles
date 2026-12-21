@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{n as t,t as n}from"./jsx-runtime-C3cWAN_r.js";import{i as r,r as i}from"./phrases-Bnj7UydU.js";var a=e(t(),1),o=n();function s({level:e,topic:t,onComplete:n}){let s=(0,a.useMemo)(()=>i(t),[t]);return(0,o.jsx)(r,{phrases:s,level:e.id,onFinish:e=>n(e.score)})}export{s as default};
