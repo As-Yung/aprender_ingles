@@ -406,6 +406,7 @@ function Lobby({ client, mode, onMode, onMatch }: { client: SupabaseClient; mode
           <li>Both players get the same gaps. Each one plays at their own pace (you can repeat lines as usual).</li>
           <li>Points are the same as in the leaderboards: harder {info.noun}s and answer streaks give more points.</li>
           <li>Highest score wins. If your rival stops playing for 2½ minutes after you finish, the match ends with the current scores.</li>
+          <li>Same score = 🤝 draw (empate): 0 rating points for both. The next match won’t repeat the same {info.noun}.</li>
           <li>Win against a stronger rival = more rating. Your first {PLACEMENT_GAMES} matches are placement matches.</li>
           <li>Tiers: 🥉 Bronze · 🥈 Silver (1100) · 🥇 Gold (1250) · 💠 Platinum (1400) · 💎 Diamond (1550) · 👑 Master (1700).</li>
           <li>Each month a new season starts: your rating moves halfway back to 1000.</li>
@@ -422,7 +423,7 @@ function HistoryRow({ m }: { m: PvpMatch }) {
   const res = m.winner === null ? 'draw' : m.winner === me ? 'win' : 'loss';
   return (
     <li className={`pvp-history__row is-${res}`}>
-      <b>{res === 'win' ? '✅ Win' : res === 'loss' ? '❌ Loss' : '🤝 Draw'}</b>
+      <b>{res === 'win' ? '✅ Win' : res === 'loss' ? '❌ Loss' : '🤝 Draw · Empate'}</b>
       <span>
         vs <PlayerLink name={rival.name} /> · {you.score}–{rival.score}
       </span>
@@ -628,7 +629,9 @@ function ResultCard({ match, me, onHide, onExit }: { match: PvpMatch; me: string
   const before = rankFor(you.rating);
   const after = rankFor(you.rating + delta);
   const why =
-    match.finish_reason === 'forfeit'
+    res === 'draw'
+      ? 'Same score! Empate: nobody gains or loses rating points (+0 for both).'
+      : match.finish_reason === 'forfeit'
       ? res === 'win'
         ? `${rival.name} gave up.`
         : 'You gave up.'
@@ -638,12 +641,10 @@ function ResultCard({ match, me, onHide, onExit }: { match: PvpMatch; me: string
           : 'You stopped answering for too long.'
         : match.finish_reason === 'timeout'
           ? 'Time is up.'
-          : res === 'draw'
-            ? 'Same score!'
-            : res === 'win'
+          : res === 'win'
               ? 'Higher score wins. Great ear!'
               : `${rival.name} scored more this time. Practice the missed words and try again!`;
-  const title = useMemo(() => (res === 'win' ? '🏆 Victory!' : res === 'draw' ? '🤝 Draw' : '💪 Defeat'), [res]);
+  const title = useMemo(() => (res === 'win' ? '🏆 Victory!' : res === 'draw' ? '🤝 Empate · Draw' : '💪 Defeat'), [res]);
   return (
     <div className="pvp-overlay" role="dialog" aria-modal="true" aria-labelledby="pvp-result-title">
       <div className={`card pvp-result is-${res}`}>

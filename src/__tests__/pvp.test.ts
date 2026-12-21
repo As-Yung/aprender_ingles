@@ -93,3 +93,18 @@ describe('PvP stickers hook', () => {
     expect(emoteInfo('gg').emoji).toBe('🤝');
   });
 });
+
+describe('PvP draws', () => {
+  const DRAW = readFileSync('supabase/migrations/20261224000000_pvp_draw.sql', 'utf8');
+
+  it('gives 0 rating points to both players on a draw', () => {
+    expect(DRAW).toContain('create or replace function public.pvp_resolve(');
+    expect(DRAW).toMatch(/if v_s1 = 0\.5 then v_d1 := 0; v_d2 := 0; end if;/);
+  });
+
+  it('does not repeat a recent song/scene in the next match', () => {
+    expect(DRAW).toContain('create or replace function public.pvp_try_match(');
+    expect(DRAW).not.toMatch(/pvp_pick_item\(me\.mode, v_level, (v_genre|'any')\) p;/);
+    expect(DRAW).toMatch(/pvp_pick_item\(me\.mode, v_level, v_genre, me\.user_id, foe\.user_id\)/);
+  });
+});
